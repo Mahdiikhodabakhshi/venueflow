@@ -1,0 +1,44 @@
+// Each EventStatus maps to a distinct family from the custom palette with WCAG AA contrast.
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  border: 1px solid transparent;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-draft {
+  color: var(--color-tuscan-sun-800);
+  background: var(--color-tuscan-sun-100);
+  border-color: var(--color-tuscan-sun-300);
+}
+
+.status-published {
+  color: var(--color-verdigris-800);
+  background: var(--color-verdigris-100);
+  border-color: var(--color-verdigris-300);
+}
+
+.status-cancelled {
+  color: var(--color-burnt-peach-800);
+  background: var(--color-burnt-peach-100);
+  border-color: var(--color-burnt-peach-300);
+}
+
+.status-completed {
+  color: var(--color-charcoal-blue-800);
+  background: var(--color-charcoal-blue-100);
+  border-color: var(--color-charcoal-blue-300);
+}

@@ -1,0 +1,45 @@
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="min-h-screen flex flex-col">
+  <mat-toolbar class="app-toolbar">
+    <div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div class="flex items-center gap-3">
+        <a class="brand" routerLink="/events" aria-label="VenueFlow home">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </span>
+          <span>VenueFlow</span>
+        </a>
+        <span class="milestone-pill hidden sm:inline-flex">Milestone 1 · Event Foundation</span>
+      </div>
+
+      <nav class="flex items-center gap-2" aria-label="Primary navigation">
+        <a
+          mat-button
+          routerLink="/events"
+          routerLinkActive="active-nav"
+          [routerLinkActiveOptions]="{ exact: true }"
+        >
+          Events Catalog
+        </a>
+        <a mat-flat-button routerLink="/events/new">+ Create Event</a>
+      </nav>
+    </div>
+  </mat-toolbar>
+
+  <main id="main" class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+    <router-outlet />
+  </main>
+
+  <footer class="app-footer">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs sm:px-6">
+      <span>VenueFlow — Event Booking &amp; Venue Management Foundation</span>
+      <span class="tz-indicator">
+        <span class="tz-dot" aria-hidden="true"></span>
+        Display TZ: <strong>{{ timeZone }}</strong> · API &amp; Oracle storage: <strong>UTC (ISO-8601)</strong>
+      </span>
+    </div>
+  </footer>
+</div>

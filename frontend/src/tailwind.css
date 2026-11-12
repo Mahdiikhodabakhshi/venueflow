@@ -1,0 +1,69 @@
+/*
+ * Tailwind v4 entry, processed by PostCSS (.postcssrc.json), not by Sass.
+ * We import only theme + utilities (skipping Preflight so Material component styles remain intact)
+ * and register the custom VenueFlow color palette in @theme.
+ */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+@theme {
+  --color-charcoal-blue-50: #eef4f7;
+  --color-charcoal-blue-100: #dceaef;
+  --color-charcoal-blue-200: #b9d4df;
+  --color-charcoal-blue-300: #96bfcf;
+  --color-charcoal-blue-400: #73a9bf;
+  --color-charcoal-blue-500: #5094af;
+  --color-charcoal-blue-600: #40768c;
+  --color-charcoal-blue-700: #305969;
+  --color-charcoal-blue-800: #203b46;
+  --color-charcoal-blue-900: #101e23;
+  --color-charcoal-blue-950: #0b1518;
+
+  --color-verdigris-50: #ebfaf8;
+  --color-verdigris-100: #d7f4f1;
+  --color-verdigris-200: #aeeae3;
+  --color-verdigris-300: #86dfd5;
+  --color-verdigris-400: #5ed4c6;
+  --color-verdigris-500: #36c9b8;
+  --color-verdigris-600: #2ba193;
+  --color-verdigris-700: #20796f;
+  --color-verdigris-800: #15514a;
+  --color-verdigris-900: #0b2825;
+  --color-verdigris-950: #071c1a;
+
+  --color-tuscan-sun-50: #fcf6e9;
+  --color-tuscan-sun-100: #f8eed3;
+  --color-tuscan-sun-200: #f2dca6;
+  --color-tuscan-sun-300: #ebcb7a;
+  --color-tuscan-sun-400: #e4ba4e;
+  --color-tuscan-sun-500: #dea821;
+  --color-tuscan-sun-600: #b1871b;
+  --color-tuscan-sun-700: #856514;
+  --color-tuscan-sun-800: #59430d;
+  --color-tuscan-sun-900: #2c2207;
+  --color-tuscan-sun-950: #1f1805;
+
+  --color-sandy-brown-50: #fdf1e7;
+  --color-sandy-brown-100: #fce3cf;
+  --color-sandy-brown-200: #f8c8a0;
+  --color-sandy-brown-300: #f5ac70;
+  --color-sandy-brown-400: #f29040;
+  --color-sandy-brown-500: #ee7411;
+  --color-sandy-brown-600: #bf5d0d;
+  --color-sandy-brown-700: #8f460a;
+  --color-sandy-brown-800: #5f2f07;
+  --color-sandy-brown-900: #301703;
+  --color-sandy-brown-950: #211002;
+
+  --color-burnt-peach-50: #fcece9;
+  --color-burnt-peach-100: #f9dad2;
+  --color-burnt-peach-200: #f3b5a5;
+  --color-burnt-peach-300: #ed9078;
+  --color-burnt-peach-400: #e76a4b;
+  --color-burnt-peach-500: #e0451f;
+  --color-burnt-peach-600: #b43718;
+  --color-burnt-peach-700: #872a12;
+  --color-burnt-peach-800: #5a1c0c;
+  --color-burnt-peach-900: #2d0e06;
+  --color-burnt-peach-950: #1f0a04;
+}

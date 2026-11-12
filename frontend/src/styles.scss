@@ -1,0 +1,145 @@
+@use '@angular/material' as mat;
+@use '@angular/cdk';
+
+// Include CDK overlay core styles so popovers appended to document.body (.cdk-overlay-container)
+// are positioned and layered above all page content.
+@include cdk.overlay();
+
+:root {
+  --color-charcoal-blue-50: #eef4f7;
+  --color-charcoal-blue-100: #dceaef;
+  --color-charcoal-blue-200: #b9d4df;
+  --color-charcoal-blue-300: #96bfcf;
+  --color-charcoal-blue-400: #73a9bf;
+  --color-charcoal-blue-500: #5094af;
+  --color-charcoal-blue-600: #40768c;
+  --color-charcoal-blue-700: #305969;
+  --color-charcoal-blue-800: #203b46;
+  --color-charcoal-blue-900: #101e23;
+  --color-charcoal-blue-950: #0b1518;
+
+  --color-verdigris-50: #ebfaf8;
+  --color-verdigris-100: #d7f4f1;
+  --color-verdigris-200: #aeeae3;
+  --color-verdigris-300: #86dfd5;
+  --color-verdigris-400: #5ed4c6;
+  --color-verdigris-500: #36c9b8;
+  --color-verdigris-600: #2ba193;
+  --color-verdigris-700: #20796f;
+  --color-verdigris-800: #15514a;
+  --color-verdigris-900: #0b2825;
+  --color-verdigris-950: #071c1a;
+
+  --color-tuscan-sun-50: #fcf6e9;
+  --color-tuscan-sun-100: #f8eed3;
+  --color-tuscan-sun-200: #f2dca6;
+  --color-tuscan-sun-300: #ebcb7a;
+  --color-tuscan-sun-400: #e4ba4e;
+  --color-tuscan-sun-500: #dea821;
+  --color-tuscan-sun-600: #b1871b;
+  --color-tuscan-sun-700: #856514;
+  --color-tuscan-sun-800: #59430d;
+  --color-tuscan-sun-900: #2c2207;
+  --color-tuscan-sun-950: #1f1805;
+
+  --color-sandy-brown-50: #fdf1e7;
+  --color-sandy-brown-100: #fce3cf;
+  --color-sandy-brown-200: #f8c8a0;
+  --color-sandy-brown-300: #f5ac70;
+  --color-sandy-brown-400: #f29040;
+  --color-sandy-brown-500: #ee7411;
+  --color-sandy-brown-600: #bf5d0d;
+  --color-sandy-brown-700: #8f460a;
+  --color-sandy-brown-800: #5f2f07;
+  --color-sandy-brown-900: #301703;
+  --color-sandy-brown-950: #211002;
+
+  --color-burnt-peach-50: #fcece9;
+  --color-burnt-peach-100: #f9dad2;
+  --color-burnt-peach-200: #f3b5a5;
+  --color-burnt-peach-300: #ed9078;
+  --color-burnt-peach-400: #e76a4b;
+  --color-burnt-peach-500: #e0451f;
+  --color-burnt-peach-600: #b43718;
+  --color-burnt-peach-700: #872a12;
+  --color-burnt-peach-800: #5a1c0c;
+  --color-burnt-peach-900: #2d0e06;
+  --color-burnt-peach-950: #1f0a04;
+}
+
+// Material theme through the public theming API + Material 3 system token alignment to the palette.
+html {
+  color-scheme: light;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$cyan-palette,
+        tertiary: mat.$orange-palette,
+      ),
+      typography: system-ui,
+      density: 0,
+    )
+  );
+
+  // Bind Material 3 semantic tokens to our custom palette
+  --mat-sys-primary: var(--color-charcoal-blue-700);
+  --mat-sys-on-primary: #ffffff;
+  --mat-sys-primary-container: var(--color-verdigris-100);
+  --mat-sys-on-primary-container: var(--color-verdigris-900);
+  --mat-sys-secondary: var(--color-verdigris-700);
+  --mat-sys-on-secondary: #ffffff;
+  --mat-sys-secondary-container: var(--color-verdigris-100);
+  --mat-sys-on-secondary-container: var(--color-verdigris-900);
+  --mat-sys-tertiary: var(--color-sandy-brown-600);
+  --mat-sys-on-tertiary: #ffffff;
+  --mat-sys-tertiary-container: var(--color-tuscan-sun-100);
+  --mat-sys-on-tertiary-container: var(--color-tuscan-sun-900);
+  --mat-sys-error: var(--color-burnt-peach-600);
+  --mat-sys-on-error: #ffffff;
+  --mat-sys-error-container: var(--color-burnt-peach-100);
+  --mat-sys-on-error-container: var(--color-burnt-peach-900);
+  --mat-sys-surface: #ffffff;
+  --mat-sys-surface-container-lowest: #ffffff;
+  --mat-sys-surface-container-low: var(--color-charcoal-blue-50);
+  --mat-sys-surface-container: var(--color-charcoal-blue-50);
+  --mat-sys-on-surface: var(--color-charcoal-blue-950);
+  --mat-sys-on-surface-variant: var(--color-charcoal-blue-700);
+  --mat-sys-outline: var(--color-charcoal-blue-400);
+  --mat-sys-outline-variant: var(--color-charcoal-blue-200);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--color-charcoal-blue-50);
+  background-image: radial-gradient(at 100% 0%, rgba(54, 201, 184, 0.12) 0px, transparent 52%),
+    radial-gradient(at 0% 0%, rgba(222, 168, 33, 0.08) 0px, transparent 48%);
+  color: var(--color-charcoal-blue-950);
+  font: var(--mat-sys-body-large);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

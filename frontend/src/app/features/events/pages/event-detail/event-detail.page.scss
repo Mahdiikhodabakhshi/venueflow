@@ -1,0 +1,74 @@
+.bento-card {
+  background: #ffffff;
+  border: 1px solid var(--color-charcoal-blue-200);
+  border-radius: 16px;
+  box-shadow: 0 2px 6px rgba(16, 30, 35, 0.04);
+}
+
+.id-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--color-charcoal-blue-800);
+  background: var(--color-charcoal-blue-100);
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-charcoal-blue-300);
+}
+
+.duration-chip {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-tuscan-sun-800);
+  background: var(--color-tuscan-sun-100);
+  border: 1px solid var(--color-tuscan-sun-300);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--color-charcoal-blue-50);
+  border: 1px solid var(--color-charcoal-blue-200);
+  color: var(--color-charcoal-blue-900);
+}
+
+.tz-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-verdigris-800);
+  background: var(--color-verdigris-50);
+  border: 1px solid var(--color-verdigris-200);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.schedule-box {
+  background: var(--color-charcoal-blue-50);
+  border: 1px solid var(--color-charcoal-blue-200);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-charcoal-blue-600);
+  margin-bottom: 4px;
+}
+
+dd {
+  margin: 0;
+}
+
+.text-muted {
+  color: var(--color-charcoal-blue-700);
+}
+
+.error {
+  color: var(--color-burnt-peach-600);
+}

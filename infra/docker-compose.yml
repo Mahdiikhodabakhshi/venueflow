@@ -1,0 +1,32 @@
+# VenueFlow local Oracle database. Run from the /infra directory:  docker compose up -d
+name: venueflow
+
+services:
+  oracle:
+    # Multi-arch manifest (linux/amd64 + linux/arm64), so it runs natively on Intel and Apple Silicon.
+    # Pinned to an exact release; never use a floating tag such as "latest".
+    image: gvenzl/oracle-free:23.9-slim-faststart
+    ports:
+      - "${ORACLE_PORT:-1521}:1521"
+    environment:
+      # SYS/SYSTEM password: used only inside the container for bootstrap, never by the app.
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD:?Copy infra/.env.example to infra/.env and set ORACLE_PASSWORD}
+      # Dedicated application user/schema created by the image on first start (in FREEPDB1).
+      APP_USER: ${APP_USER:?Set APP_USER in infra/.env}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD:?Set APP_USER_PASSWORD in infra/.env}
+    volumes:
+      - oracle_data:/opt/oracle/oradata
+      # *.sql / *.sh files here run once, on first initialisation of an EMPTY volume only.
+      - ./oracle/init:/container-entrypoint-initdb.d:ro
+    healthcheck:
+      # Provided by the image: succeeds once the database is open and the PDB accepts connections.
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    restart: unless-stopped
+
+volumes:
+  oracle_data:
+    name: venueflow_oracle_data

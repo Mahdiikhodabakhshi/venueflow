@@ -1,0 +1,216 @@
+<section aria-labelledby="create-heading" class="space-y-6">
+  <div>
+    <a mat-button routerLink="/events" class="mb-2">← Back to events</a>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 id="create-heading" class="text-2xl font-bold tracking-tight sm:text-3xl">Create event</h1>
+        <p class="mt-1 text-sm text-muted">
+          New events are initialized in <strong>DRAFT</strong> status. Type dates or use the interactive
+          <strong>Calendar</strong> &amp; <strong>Clock</strong> pickers in your local timezone ({{ timeZone }}).
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid items-start gap-6 lg:grid-cols-3">
+    <!-- Main Form Card -->
+    <div class="form-card lg:col-span-2">
+      @if (saving()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Saving event"></mat-progress-bar>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="p-6 space-y-6">
+        <!-- Section 1: Event Identity -->
+        <div class="space-y-4">
+          <div class="section-header">
+            <span class="step-badge">1</span>
+            <div>
+              <h2 class="text-base font-semibold">Event Identity</h2>
+              <p class="text-xs text-muted">Public title and optional overview for attendees and staff.</p>
+            </div>
+          </div>
+
+          <mat-form-field appearance="outline" class="w-full">
+            <mat-label>Title</mat-label>
+            <input
+              matInput
+              formControlName="title"
+              maxlength="150"
+              placeholder="e.g. Cloud Native Architecture Summit 2026"
+              autocomplete="off"
+              required
+            />
+            <mat-hint align="end">{{ form.controls.title.value.length }} / 150</mat-hint>
+            @if (form.controls.title.hasError('required') || form.controls.title.hasError('blank')) {
+              <mat-error>Title is required and must not be blank.</mat-error>
+            } @else if (form.controls.title.hasError('server')) {
+              <mat-error>{{ form.controls.title.getError('server') }}</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="w-full">
+            <mat-label>Description (optional)</mat-label>
+            <textarea
+              matInput
+              formControlName="description"
+              rows="4"
+              maxlength="4000"
+              placeholder="Provide agenda highlights, speaker notes, or entry instructions..."
+            ></textarea>
+            <mat-hint align="end">{{ form.controls.description.value.length }} / 4000</mat-hint>
+          </mat-form-field>
+        </div>
+
+        <hr class="divider" />
+
+        <!-- Section 2: Venue & Capacity -->
+        <div class="space-y-4">
+          <div class="section-header">
+            <span class="step-badge">2</span>
+            <div>
+              <h2 class="text-base font-semibold">Venue &amp; Capacity</h2>
+              <p class="text-xs text-muted">Where the event takes place and maximum positive seating limit.</p>
+            </div>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-3">
+            <mat-form-field appearance="outline" class="sm:col-span-2">
+              <mat-label>Venue</mat-label>
+              <input
+                matInput
+                formControlName="venueName"
+                maxlength="200"
+                placeholder="e.g. Grand Auditorium · Hall B"
+                autocomplete="off"
+                required
+              />
+              <mat-hint align="end">{{ form.controls.venueName.value.length }} / 200</mat-hint>
+              @if (form.controls.venueName.hasError('required') || form.controls.venueName.hasError('blank')) {
+                <mat-error>Venue is required and must not be blank.</mat-error>
+              } @else if (form.controls.venueName.hasError('server')) {
+                <mat-error>{{ form.controls.venueName.getError('server') }}</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Capacity</mat-label>
+              <input
+                matInput
+                type="number"
+                inputmode="numeric"
+                min="1"
+                step="1"
+                placeholder="250"
+                formControlName="capacity"
+                required
+              />
+              <mat-hint>Positive integer (&gt; 0)</mat-hint>
+              @if (form.controls.capacity.hasError('required')) {
+                <mat-error>Capacity is required.</mat-error>
+              } @else if (form.controls.capacity.hasError('min') || form.controls.capacity.hasError('pattern')) {
+                <mat-error>Must be a whole number &gt;= 1.</mat-error>
+              } @else if (form.controls.capacity.hasError('server')) {
+                <mat-error>{{ form.controls.capacity.getError('server') }}</mat-error>
+              }
+            </mat-form-field>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <!-- Section 3: Schedule (Calendar + Clock Picker) -->
+        <div class="space-y-4">
+          <div class="section-header">
+            <span class="step-badge">3</span>
+            <div>
+              <h2 class="text-base font-semibold">Schedule ({{ timeZone }})</h2>
+              <p class="text-xs text-muted">
+                Type directly or click <strong>Date</strong> (Calendar) and <strong>Clock</strong> (radial 24h dial) to select.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <app-local-datetime-picker
+              formControlName="startsAt"
+              label="Starts"
+              [required]="true"
+              [hint]="'Local time (' + timeZone + ') · Click Date or Clock'"
+              [invalid]="startsAtErrorMessage() !== null"
+              [errorMessage]="startsAtErrorMessage()"
+            />
+
+            <app-local-datetime-picker
+              formControlName="endsAt"
+              label="Ends"
+              [required]="true"
+              hint="Must be strictly after start time"
+              [invalid]="endsAtErrorMessage() !== null"
+              [errorMessage]="endsAtErrorMessage()"
+            />
+          </div>
+        </div>
+
+        @if (submitError(); as message) {
+          <div class="submit-error" role="alert">
+            <strong>Could not save event:</strong> {{ message }}
+          </div>
+        }
+
+        <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+          <a mat-stroked-button routerLink="/events">Cancel</a>
+          <button mat-flat-button type="submit" [disabled]="saving()">
+            {{ saving() ? 'Saving…' : 'Create event' }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Side Summary & Live UTC Conversion Preview -->
+    <aside class="preview-card space-y-4" aria-label="Live event preview">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-muted">Live Draft Preview</span>
+        <app-event-status-badge status="DRAFT" />
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold break-words">
+          {{ form.controls.title.value.trim() || 'Untitled Event' }}
+        </h3>
+        <p class="mt-1 text-sm text-muted">
+          {{ form.controls.venueName.value.trim() || 'No venue selected yet' }}
+        </p>
+      </div>
+
+      <div class="preview-meta space-y-2 text-xs">
+        <div class="flex justify-between">
+          <span class="text-muted">Capacity</span>
+          <span class="font-semibold">{{ form.controls.capacity.value || '—' }} seats</span>
+        </div>
+        @if (previewDuration(); as duration) {
+          <div class="flex justify-between">
+            <span class="text-muted">Duration</span>
+            <span class="duration-val">{{ duration }}</span>
+          </div>
+        }
+      </div>
+
+      <div class="utc-box space-y-2">
+        <div class="utc-heading text-xs font-semibold">UTC API Payload Preview</div>
+        <div class="space-y-1 text-xs font-mono">
+          <div>
+            <span class="text-muted">startsAt: </span>
+            <span class="break-all">{{ previewUtcStart() }}</span>
+          </div>
+          <div>
+            <span class="text-muted">endsAt: </span>
+            <span class="break-all">{{ previewUtcEnd() }}</span>
+          </div>
+        </div>
+        <p class="text-[11px] text-muted">
+          Server assigns <code>id</code>, <code>status="DRAFT"</code>, <code>createdAt</code>, and <code>updatedAt</code>.
+        </p>
+      </div>
+    </aside>
+  </div>
+</section>

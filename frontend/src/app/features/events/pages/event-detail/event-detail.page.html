@@ -1,0 +1,131 @@
+<section class="mx-auto max-w-4xl space-y-6" aria-labelledby="detail-heading">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <a mat-button routerLink="/events">← Back to events</a>
+    <a mat-stroked-button routerLink="/events/new">+ Create another event</a>
+  </div>
+
+  @switch (state().kind) {
+    @case ('loading') {
+      <div class="bento-card overflow-hidden">
+        <mat-progress-bar mode="indeterminate" aria-label="Loading event"></mat-progress-bar>
+        <div class="p-8 text-center">
+          <h1 id="detail-heading" class="text-lg font-semibold">Loading event details…</h1>
+          <p class="mt-1 text-sm text-muted">Fetching event record from the server.</p>
+        </div>
+      </div>
+    }
+    @case ('not-found') {
+      <div class="bento-card p-10 text-center space-y-3" role="status">
+        <h1 id="detail-heading" class="text-2xl font-bold">Event not found</h1>
+        <p class="text-sm text-muted">
+          Event <code>#{{ id() }}</code> does not exist or the link is not valid.
+        </p>
+        <div class="pt-2">
+          <a mat-flat-button routerLink="/events">Return to Events Catalog</a>
+        </div>
+      </div>
+    }
+    @case ('error') {
+      <div class="bento-card p-10 text-center space-y-3" role="alert">
+        <h1 id="detail-heading" class="text-2xl font-bold">Something went wrong</h1>
+        @if (state(); as s) {
+          @if (s.kind === 'error') {
+            <p class="error text-sm">{{ s.message }}</p>
+          }
+        }
+        <div class="pt-2">
+          <button mat-stroked-button type="button" (click)="load()">Try again</button>
+        </div>
+      </div>
+    }
+    @case ('loaded') {
+      @if (state(); as s) {
+        @if (s.kind === 'loaded') {
+          <!-- Hero Header Card -->
+          <div class="bento-card p-6 sm:p-8">
+            <div class="mb-3 flex flex-wrap items-center gap-3">
+              <span class="id-badge">Event #{{ s.event.id }}</span>
+              <app-event-status-badge [status]="s.event.status" />
+              <span class="duration-chip">
+                Duration: {{ formatDuration(s.event.startsAt, s.event.endsAt) }}
+              </span>
+            </div>
+
+            <h1 id="detail-heading" class="text-2xl font-bold tracking-tight sm:text-3xl">
+              {{ s.event.title }}
+            </h1>
+
+            <div class="mt-4 flex flex-wrap items-center gap-6 text-sm">
+              <div class="meta-pill">
+                <span class="text-muted">Venue:</span>
+                <strong>{{ s.event.venueName }}</strong>
+              </div>
+              <div class="meta-pill">
+                <span class="text-muted">Capacity:</span>
+                <strong>{{ s.event.capacity }} seats</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bento Details Grid -->
+          <div class="grid gap-6 md:grid-cols-3">
+            <!-- Schedule & Timezone Card -->
+            <div class="bento-card p-6 md:col-span-2 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-muted">Schedule</h2>
+                <span class="tz-badge">Local Timezone: {{ timeZone }}</span>
+              </div>
+
+              <dl class="grid gap-4 sm:grid-cols-2">
+                <div class="schedule-box">
+                  <dt>Starts (Local)</dt>
+                  <dd class="text-base font-semibold">
+                    <time [attr.datetime]="s.event.startsAt">
+                      {{ s.event.startsAt | localDateTime: 'long' }}
+                    </time>
+                  </dd>
+                  <dd class="mt-1 font-mono text-xs text-muted">UTC: {{ s.event.startsAt }}</dd>
+                </div>
+
+                <div class="schedule-box">
+                  <dt>Ends (Local)</dt>
+                  <dd class="text-base font-semibold">
+                    <time [attr.datetime]="s.event.endsAt">
+                      {{ s.event.endsAt | localDateTime: 'long' }}
+                    </time>
+                  </dd>
+                  <dd class="mt-1 font-mono text-xs text-muted">UTC: {{ s.event.endsAt }}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <!-- Audit Metadata Card -->
+            <div class="bento-card p-6 space-y-4">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-muted">Server Audit</h2>
+              <dl class="space-y-3 text-sm">
+                <div>
+                  <dt>Created</dt>
+                  <dd class="font-medium">{{ s.event.createdAt | localDateTime }}</dd>
+                  <dd class="font-mono text-[11px] text-muted">{{ s.event.createdAt }}</dd>
+                </div>
+                <div>
+                  <dt>Last updated</dt>
+                  <dd class="font-medium">{{ s.event.updatedAt | localDateTime }}</dd>
+                  <dd class="font-mono text-[11px] text-muted">{{ s.event.updatedAt }}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <!-- Description Card -->
+            <div class="bento-card p-6 md:col-span-3 space-y-2">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-muted">Description</h2>
+              <p class="whitespace-pre-line text-sm leading-relaxed">
+                {{ s.event.description || 'No description provided for this event.' }}
+              </p>
+            </div>
+          </div>
+        }
+      }
+    }
+  }
+</section>

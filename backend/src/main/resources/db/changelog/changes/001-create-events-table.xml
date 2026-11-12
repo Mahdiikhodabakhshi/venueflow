@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.29.xsd">
+
+    <changeSet id="001-create-events-table" author="venueflow">
+        <comment>Create initial events sequence, table, constraints, and indexes for Milestone 1</comment>
+
+        <createSequence
+                sequenceName="events_seq"
+                startValue="1"
+                incrementBy="1"
+                cacheSize="20"/>
+
+        <createTable tableName="events">
+            <column name="id" type="NUMBER(19)">
+                <constraints primaryKey="true" primaryKeyName="pk_events" nullable="false"/>
+            </column>
+            <column name="title" type="VARCHAR2(150 CHAR)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="VARCHAR2(4000 CHAR)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="venue_name" type="VARCHAR2(200 CHAR)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="starts_at" type="TIMESTAMP(6) WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ends_at" type="TIMESTAMP(6) WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="capacity" type="NUMBER(10)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR2(30 CHAR)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP(6) WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP(6) WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <sql>
+            ALTER TABLE events ADD CONSTRAINT chk_events_capacity_positive
+                CHECK (capacity &gt; 0);
+            ALTER TABLE events ADD CONSTRAINT chk_events_date_order
+                CHECK (ends_at &gt; starts_at);
+            ALTER TABLE events ADD CONSTRAINT chk_events_status_valid
+                CHECK (status IN ('DRAFT', 'PUBLISHED', 'CANCELLED', 'COMPLETED'));
+        </sql>
+
+        <createIndex indexName="idx_events_starts_at" tableName="events">
+            <column name="starts_at"/>
+            <column name="id"/>
+        </createIndex>
+
+        <createIndex indexName="idx_events_status_starts_at" tableName="events">
+            <column name="status"/>
+            <column name="starts_at"/>
+            <column name="id"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex indexName="idx_events_status_starts_at" tableName="events"/>
+            <dropIndex indexName="idx_events_starts_at" tableName="events"/>
+            <dropTable tableName="events"/>
+            <dropSequence sequenceName="events_seq"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

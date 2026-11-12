@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: venueflow-backend
+
+  # Credentials come from the environment (see README "Environment configuration").
+  # They are shared with infra/.env, but Docker Compose does NOT inject them into this JVM.
+  datasource:
+    url: jdbc:oracle:thin:@//${ORACLE_HOST:localhost}:${ORACLE_PORT:1521}/${ORACLE_PDB:FREEPDB1}
+    username: ${APP_USER:venueflow}
+    password: ${APP_USER_PASSWORD}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Liquibase owns the schema; Hibernate only checks the mapping matches.
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true   # clients cannot send id/status/createdAt/...
+
+server:
+  port: 8080
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
