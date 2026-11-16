@@ -12,7 +12,7 @@
           </span>
           <span>VenueFlow</span>
         </a>
-        <span class="milestone-pill hidden sm:inline-flex">Milestone 1 · Event Foundation</span>
+        <span class="milestone-pill hidden sm:inline-flex">Milestone 2 · Publishing &amp; Reservations</span>
       </div>
 
       <nav class="flex items-center gap-2" aria-label="Primary navigation">
@@ -23,6 +23,13 @@
           [routerLinkActiveOptions]="{ exact: true }"
         >
           Events Catalog
+        </a>
+        <a
+          mat-button
+          routerLink="/reservations"
+          routerLinkActive="active-nav"
+        >
+          Find Reservation
         </a>
         <a mat-flat-button routerLink="/events/new">+ Create Event</a>
       </nav>

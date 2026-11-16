@@ -24,6 +24,12 @@ public class EventMapper {
     }
 
     public EventDto toDto(Event event) {
+        return toDto(event, 0);
+    }
+
+    public EventDto toDto(Event event, int reservedQuantity) {
+        int safeReserved = Math.max(0, reservedQuantity);
+        int remainingCapacity = Math.max(0, event.getCapacity() - safeReserved);
         return new EventDto(
                 event.getId(),
                 event.getTitle(),
@@ -32,6 +38,8 @@ public class EventMapper {
                 event.getStartsAt(),
                 event.getEndsAt(),
                 event.getCapacity(),
+                safeReserved,
+                remainingCapacity,
                 event.getStatus(),
                 event.getCreatedAt(),
                 event.getUpdatedAt());

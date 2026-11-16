@@ -17,15 +17,16 @@ import com.venueflow.event.application.criteria.EventCriteria;
 import com.venueflow.event.application.dto.EventDto;
 import com.venueflow.event.domain.enums.EventStatus;
 import com.venueflow.shared.error.EventNotFoundException;
+import com.venueflow.shared.error.ResourceConflictException;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -47,7 +48,7 @@ class EventControllerTest {
 
     private static EventDto dto(long id) {
         Instant t = Instant.parse("2026-12-01T09:00:00Z");
-        return new EventDto(id, "Conf", "d", "Hall A", t, t.plusSeconds(3600), 100, EventStatus.DRAFT, t, t);
+        return new EventDto(id, "Conf", "d", "Hall A", t, t.plusSeconds(3600), 100, 0, 100, EventStatus.DRAFT, t, t);
     }
 
     @Test
@@ -59,7 +60,39 @@ class EventControllerTest {
                 .andExpect(header().string("Location", org.hamcrest.Matchers.endsWith("/api/events/7")))
                 .andExpect(jsonPath("$.id").value(7))
                 .andExpect(jsonPath("$.status").value("DRAFT"))
+                .andExpect(jsonPath("$.reservedQuantity").value(0))
+                .andExpect(jsonPath("$.remainingCapacity").value(100))
                 .andExpect(jsonPath("$.startsAt").value("2026-12-01T09:00:00Z"));
+    }
+
+    @Test
+    void publishReturns200WithPublishedEventDto() throws Exception {
+        Instant t = Instant.parse("2026-12-01T09:00:00Z");
+        EventDto published = new EventDto(
+                7L, "Conf", "d", "Hall A", t, t.plusSeconds(3600), 100, 0, 100, EventStatus.PUBLISHED, t, t);
+        when(eventService.publish(7L)).thenReturn(published);
+
+        mvc.perform(post("/api/events/7/publish"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(7))
+                .andExpect(jsonPath("$.status").value("PUBLISHED"))
+                .andExpect(jsonPath("$.remainingCapacity").value(100));
+    }
+
+    @Test
+    void publishReturns404WhenEventMissingAnd409OnInvalidState() throws Exception {
+        when(eventService.publish(404L)).thenThrow(new EventNotFoundException(404L));
+        when(eventService.publish(9L)).thenThrow(
+                new ResourceConflictException("INVALID_EVENT_STATE", "Only DRAFT events can be published."));
+
+        mvc.perform(post("/api/events/404/publish"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.eventId").value(404));
+
+        mvc.perform(post("/api/events/9/publish"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.code").value("INVALID_EVENT_STATE"));
     }
 
     @Test

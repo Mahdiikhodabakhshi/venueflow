@@ -1,15 +1,19 @@
 package com.venueflow.shared.error;
 
+import jakarta.persistence.LockTimeoutException;
+import jakarta.persistence.PessimisticLockException;
 import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -21,11 +25,11 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import tools.jackson.databind.exc.MismatchedInputException;
 import tools.jackson.databind.exc.UnrecognizedPropertyException;
-import org.springframework.http.converter.HttpMessageNotReadableException;
 
 /**
  * Turns every error into an RFC 9457 ProblemDetail. Field-level details go into an {@code errors}
- * map (field name to message). Internal details (stack traces, SQL) are logged, never returned.
+ * map (field name to message). Internal details (stack traces, SQL, or customer PII) are never
+ * returned in API responses.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -42,6 +46,49 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(ReservationNotFoundException.class)
+    ProblemDetail handleReservationNotFound(ReservationNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problem.setTitle("Reservation not found");
+        problem.setType(URI.create(TYPE_BASE + "reservation-not-found"));
+        problem.setProperty("reference", ex.getReference());
+        return problem;
+    }
+
+    @ExceptionHandler(ResourceConflictException.class)
+    ProblemDetail handleConflict(ResourceConflictException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Conflict");
+        problem.setType(URI.create(TYPE_BASE + "conflict"));
+        problem.setProperty("code", ex.getCode());
+        if (ex.getRemainingCapacity() != null) {
+            problem.setProperty("remainingCapacity", ex.getRemainingCapacity());
+        }
+        return problem;
+    }
+
+    /**
+     * Bounded pessimistic lock wait timed out or contended in Oracle. Only genuine lock contention
+     * exceptions map here (HTTP 503 with Retry-After: 1); unrelated database errors remain 500.
+     */
+    @ExceptionHandler({
+            PessimisticLockingFailureException.class,
+            PessimisticLockException.class,
+            LockTimeoutException.class
+    })
+    ResponseEntity<ProblemDetail> handleLockContention(Exception ex) {
+        log.warn("Database lock timeout or contention: {}", ex.getClass().getSimpleName());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "High booking traffic on this event prevented acquiring a lock in time. Please retry shortly.");
+        problem.setTitle("Temporary lock contention");
+        problem.setType(URI.create(TYPE_BASE + "lock-timeout"));
+        problem.setProperty("retryable", true);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, "1")
+                .body(problem);
+    }
+
     @ExceptionHandler(InvalidRequestException.class)
     ProblemDetail handleInvalidRequest(InvalidRequestException ex) {
         return badRequest("Invalid request", ex.getMessage(), ex.getFieldErrors());
@@ -56,7 +103,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ProblemDetail handleUnexpected(Exception ex) {
-        log.error("Unhandled exception", ex);
+        log.error("Unhandled exception ({})", ex.getClass().getName());
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
                 "An unexpected error occurred.");
         problem.setTitle("Internal server error");

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.venueflow.event.domain.enums.EventStatus;
 import com.venueflow.shared.error.InvalidRequestException;
+import com.venueflow.shared.error.ResourceConflictException;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 
@@ -46,5 +47,33 @@ class EventTest {
                     .isInstanceOfSatisfying(InvalidRequestException.class,
                             e -> assertThat(e.getFieldErrors()).containsKey("endsAt"));
         }
+    }
+
+    @Test
+    void publishesFutureDraftEvent() {
+        Event event = Event.createDraft("Conf", null, "Hall A", START, END, 100);
+
+        event.publish(START.minusSeconds(60));
+
+        assertThat(event.getStatus()).isEqualTo(EventStatus.PUBLISHED);
+    }
+
+    @Test
+    void rejectsPublishingNonDraftOrPastEvent() {
+        Event event = Event.createDraft("Conf", null, "Hall A", START, END, 100);
+
+        // Cannot publish if startsAt is at or before now
+        assertThatThrownBy(() -> event.publish(START))
+                .isInstanceOfSatisfying(ResourceConflictException.class,
+                        e -> assertThat(e.getCode()).isEqualTo("EVENT_IN_PAST"));
+        assertThatThrownBy(() -> event.publish(START.plusSeconds(10)))
+                .isInstanceOfSatisfying(ResourceConflictException.class,
+                        e -> assertThat(e.getCode()).isEqualTo("EVENT_IN_PAST"));
+
+        // Publish once succeeds, publishing again fails with 409 conflict
+        event.publish(START.minusSeconds(60));
+        assertThatThrownBy(() -> event.publish(START.minusSeconds(60)))
+                .isInstanceOfSatisfying(ResourceConflictException.class,
+                        e -> assertThat(e.getCode()).isEqualTo("INVALID_EVENT_STATE"));
     }
 }

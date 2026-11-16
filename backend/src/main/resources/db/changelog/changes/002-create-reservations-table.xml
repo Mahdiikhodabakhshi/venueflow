@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.29.xsd">
+
+    <changeSet id="002-create-reservations-table" author="venueflow">
+        <comment>Create reservations sequence, table, foreign key, constraints, and confirmed-capacity index for Milestone 2</comment>
+
+        <createSequence
+                sequenceName="reservations_seq"
+                startValue="1"
+                incrementBy="1"
+                cacheSize="20"/>
+
+        <createTable tableName="reservations">
+            <column name="id" type="NUMBER(19)">
+                <constraints primaryKey="true" primaryKeyName="pk_reservations" nullable="false"/>
+            </column>
+            <column name="reference" type="VARCHAR2(32 CHAR)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_reservations_reference"/>
+            </column>
+            <column name="event_id" type="NUMBER(19)">
+                <constraints nullable="false"
+                             foreignKeyName="fk_reservations_event"
+                             referencedTableName="events"
+                             referencedColumnNames="id"/>
+            </column>
+            <column name="customer_name" type="VARCHAR2(150 CHAR)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="customer_email" type="VARCHAR2(254 CHAR)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="quantity" type="NUMBER(10)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR2(30 CHAR)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP(6) WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP(6) WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <sql>
+            ALTER TABLE reservations ADD CONSTRAINT chk_reservations_quantity_positive
+                CHECK (quantity &gt; 0);
+            ALTER TABLE reservations ADD CONSTRAINT chk_reservations_status_valid
+                CHECK (status IN ('CONFIRMED', 'CANCELLED'));
+        </sql>
+
+        <createIndex indexName="idx_reservations_event_status" tableName="reservations">
+            <column name="event_id"/>
+            <column name="status"/>
+            <column name="quantity"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex indexName="idx_reservations_event_status" tableName="reservations"/>
+            <dropTable tableName="reservations"/>
+            <dropSequence sequenceName="reservations_seq"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

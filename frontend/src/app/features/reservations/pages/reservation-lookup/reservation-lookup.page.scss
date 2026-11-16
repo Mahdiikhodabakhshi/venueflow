@@ -1,0 +1,105 @@
+.bento-card {
+  background: #ffffff;
+  border: 1px solid var(--color-charcoal-blue-200);
+  border-radius: 16px;
+  box-shadow: 0 2px 6px rgba(16, 30, 35, 0.04);
+}
+
+.kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-verdigris-700);
+}
+
+.lookup-submit-btn {
+  height: 56px;
+}
+
+.reference-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--color-charcoal-blue-950);
+}
+
+.status-pill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--color-verdigris-600);
+  color: #fff;
+}
+
+.status-pill.status-cancelled {
+  background: var(--color-burnt-peach-100);
+  color: var(--color-burnt-peach-800);
+  border: 1px solid var(--color-burnt-peach-300);
+}
+
+.info-box {
+  background: var(--color-charcoal-blue-50);
+  border: 1px solid var(--color-charcoal-blue-200);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.event-link {
+  color: var(--color-verdigris-700);
+  text-decoration: underline;
+}
+
+.privacy-note {
+  font-size: 0.75rem;
+  color: var(--color-charcoal-blue-700);
+  background: var(--color-charcoal-blue-50);
+  border: 1px dashed var(--color-charcoal-blue-300);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.conflict-banner {
+  background: var(--color-burnt-peach-50);
+  border: 1px solid var(--color-burnt-peach-300);
+  color: var(--color-burnt-peach-900);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 0.875rem;
+}
+
+.confirm-cancel-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  background: var(--color-burnt-peach-50);
+  border: 1px solid var(--color-burnt-peach-300);
+  padding: 6px 12px;
+  border-radius: 10px;
+}
+
+.confirm-cancel-btn {
+  background: var(--color-burnt-peach-600) !important;
+  color: #fff !important;
+}
+
+dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-charcoal-blue-600);
+  margin-bottom: 4px;
+}
+
+dd {
+  margin: 0;
+}
+
+.text-muted {
+  color: var(--color-charcoal-blue-700);
+}
+
+.error {
+  color: var(--color-burnt-peach-600);
+}
