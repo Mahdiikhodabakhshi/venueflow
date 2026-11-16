@@ -47,6 +47,11 @@ public class EventController {
         return ResponseEntity.created(location).body(created);
     }
 
+    @PostMapping("/{id}/publish")
+    public EventDto publish(@PathVariable Long id) {
+        return eventService.publish(id);
+    }
+
     @GetMapping("/{id}")
     public EventDto getById(@PathVariable Long id) {
         return eventQueryService.getById(id);

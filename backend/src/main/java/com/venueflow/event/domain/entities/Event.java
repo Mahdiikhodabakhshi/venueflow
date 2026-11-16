@@ -2,6 +2,7 @@ package com.venueflow.event.domain.entities;
 
 import com.venueflow.event.domain.enums.EventStatus;
 import com.venueflow.shared.error.InvalidRequestException;
+import com.venueflow.shared.error.ResourceConflictException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -83,6 +84,24 @@ public class Event {
         event.capacity = capacity;
         event.status = EventStatus.DRAFT;
         return event;
+    }
+
+    /**
+     * Transitions a {@link EventStatus#DRAFT} event that starts in the future to
+     * {@link EventStatus#PUBLISHED}.
+     */
+    public void publish(Instant now) {
+        if (this.status != EventStatus.DRAFT) {
+            throw new ResourceConflictException(
+                    "INVALID_EVENT_STATE",
+                    "Only DRAFT events can be published (current status: " + this.status + ").");
+        }
+        if (!this.startsAt.isAfter(now)) {
+            throw new ResourceConflictException(
+                    "EVENT_IN_PAST",
+                    "Only events that start in the future can be published.");
+        }
+        this.status = EventStatus.PUBLISHED;
     }
 
     @PrePersist

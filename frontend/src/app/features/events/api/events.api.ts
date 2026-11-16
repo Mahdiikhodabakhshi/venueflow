@@ -25,4 +25,8 @@ export class EventsApi {
   create(request: CreateEventDto): Observable<EventDto> {
     return this.http.post<EventDto>(this.baseUrl, request);
   }
+
+  publish(id: number): Observable<EventDto> {
+    return this.http.post<EventDto>(`${this.baseUrl}/${id}/publish`, {});
+  }
 }

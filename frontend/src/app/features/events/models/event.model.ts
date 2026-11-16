@@ -10,6 +10,8 @@ export interface EventDto {
   startsAt: string;
   endsAt: string;
   capacity: number;
+  reservedQuantity?: number;
+  remainingCapacity?: number;
   status: EventStatus;
   createdAt: string;
   updatedAt: string;

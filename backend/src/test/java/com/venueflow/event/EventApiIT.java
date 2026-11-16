@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.venueflow.event.domain.entities.Event;
 import com.venueflow.event.domain.enums.EventStatus;
 import com.venueflow.event.infrastructure.repositories.EventRepository;
+import com.venueflow.reservation.infrastructure.repositories.ReservationRepository;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,10 +36,13 @@ class EventApiIT extends OracleIntegrationTest {
     @Autowired
     EventRepository repository;
     @Autowired
+    ReservationRepository reservationRepository;
+    @Autowired
     JdbcTemplate jdbc;
 
     @BeforeEach
     void cleanTable() {
+        reservationRepository.deleteAll();
         repository.deleteAll();
     }
 

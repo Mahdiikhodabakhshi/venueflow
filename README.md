@@ -3,22 +3,26 @@
 VenueFlow is an event booking and venue management application, built step by step as a portfolio
 project for learning application infrastructure.
 
-## Milestone 1: event management foundation
+## Milestones Implemented
 
-Scope (and nothing more):
+- **Milestone 1 — Event management foundation**:
+  Create an event (always saved as `DRAFT`), fetch it by ID, list events with pagination, and
+  filter by status and `[startsFrom, startsBefore)` start-date range.
+- **Milestone 2 — Event publishing & reservations with overbooking protection**:
+  Publish future `DRAFT` events, reserve seats with transactional Oracle pessimistic locking
+  (`SELECT ... FOR UPDATE WAIT 5`), inspect live capacity snapshots (`reservedQuantity`,
+  `remainingCapacity`), look up reservations by public reference without exposing customer PII, and
+  cancel reservations before the event starts.
 
-- Create an event (always saved as `DRAFT`), fetch it by id, list events with pagination,
-  filter by status and start-date range.
-- Oracle Free in Docker Compose, schema managed by Liquibase XML changelogs.
-- Spring Boot REST API, Angular UI (list, create, details).
+Not in this milestone: authentication/ownership checks, request idempotency keys, temporary holds or
+payments, general event editing/cancellation, Redis, Kafka, Nginx, Kubernetes, Prometheus/Grafana,
+CI/CD, or automated browser E2E tests.
 
-Not in this milestone: authentication, updates/deletes/publishing, reservations, payments, Redis,
-Kafka, Nginx, Kubernetes, Prometheus/Grafana, CI/CD.
+> **Local use only.** Authentication and reservation ownership checks are deferred to a later
+> milestone. Anyone with a reservation reference can view its summary or cancel it, and there is no
+> request idempotency token yet. Do not expose the backend or database beyond your own machine.
 
-> **Local use only.** This milestone has no authentication or authorization. Do not expose the
-> backend or database beyond your own machine.
-
-Docs: [architecture](docs/architecture.md) · [milestone 1 checklist and verification](docs/milestone-1.md)
+Docs: [architecture](docs/architecture.md) · [milestone 1 notes](docs/milestone-1.md) · [milestone 2 concurrency & checklist](docs/milestone-2.md)
 
 ## Prerequisites and selected versions
 
@@ -73,9 +77,6 @@ Get-Content infra/.env | Where-Object { $_ -match '^\s*[^#]\S*=' } | ForEach-Obj
   $k, $v = $_ -split '=', 2; Set-Item "Env:$k" $v }
 ```
 
-The backend reads `APP_USER`, `APP_USER_PASSWORD` (required), `ORACLE_HOST`, `ORACLE_PORT` and
-`ORACLE_PDB` (defaults `localhost`, `1521`, `FREEPDB1`). There is no default password in the code.
-
 ### 2. Start Oracle
 
 ```bash
@@ -84,11 +85,7 @@ docker compose up -d
 docker compose ps          # wait until the oracle service reports "healthy"
 ```
 
-First startup on an empty volume creates the database and takes a few minutes; the health check
-uses `start_period: 60s` and the container becomes `healthy` when the database accepts connections.
-`docker compose logs -f oracle` shows `DATABASE IS READY TO USE!` when done.
-
-### 3. Run the backend (applies Liquibase migrations)
+### 3. Run the backend (applies Liquibase migrations `001` and `002`)
 
 ```bash
 cd backend
@@ -96,8 +93,9 @@ set -a; source ../infra/.env; set +a     # if not already exported in this shell
 ./mvnw spring-boot:run
 ```
 
-Liquibase creates the `events` table, sequence, constraints and indexes on startup, then Hibernate
-validates the mapping (`ddl-auto=validate`). API: <http://localhost:8080/api/events>.
+Liquibase applies `001-create-events-table.xml` and `002-create-reservations-table.xml` on startup
+(upgrading an existing Milestone 1 database volume in place without losing events), and Hibernate
+validates all JPA mappings (`ddl-auto=validate`).
 
 ### 4. Run the frontend
 
@@ -108,101 +106,85 @@ npm start
 ```
 
 Open <http://localhost:4200>. The dev server proxies `/api` to `http://localhost:8080`
-(`frontend/proxy.conf.json`); there is no CORS configuration on the backend.
+(`frontend/proxy.conf.json`).
 
 ### Application URLs
 
 | What | URL |
 | --- | --- |
-| UI | <http://localhost:4200> |
+| UI (Events Catalog) | <http://localhost:4200/events> |
+| UI (Find Reservation) | <http://localhost:4200/reservations> |
 | API | <http://localhost:8080/api/events> |
 | Oracle | `localhost:1521`, service `FREEPDB1`, user `APP_USER` |
 
-## API examples
+## API examples (Milestones 1 & 2)
 
 Timestamps are ISO-8601 with an explicit offset; responses are always UTC (`Z`).
 
 ```bash
-# Create (201 + Location header, status is always DRAFT)
+# 1. Create a future event (201 + Location header, status is always DRAFT)
 curl -i -X POST http://localhost:8080/api/events -H 'Content-Type: application/json' -d '{
-  "title": "Launch party", "description": "Doors at 9", "venueName": "Main Hall",
-  "startsAt": "2026-12-01T09:00:00Z", "endsAt": "2026-12-01T17:00:00+00:00", "capacity": 200 }'
+  "title": "Architecture Summit", "description": "Doors at 9", "venueName": "Main Hall",
+  "startsAt": "2027-06-01T09:00:00Z", "endsAt": "2027-06-01T17:00:00Z", "capacity": 50 }'
 
-# Get by id (404 ProblemDetail if missing)
+# 2. Publish the DRAFT event (200 OK; 409 if not DRAFT or if startsAt is in the past)
+curl -i -X POST http://localhost:8080/api/events/1/publish
+
+# 3. Reserve seats on a PUBLISHED future event (201 + Location: /api/reservations/{reference})
+curl -i -X POST http://localhost:8080/api/events/1/reservations -H 'Content-Type: application/json' -d '{
+  "customerName": "Alice Rivera", "customerEmail": "alice@example.com", "quantity": 3 }'
+
+# 4. Get event details including reservedQuantity and remainingCapacity snapshot
 curl http://localhost:8080/api/events/1
 
-# List: page (default 0), size (default 20, max 100), sort (default startsAt,id)
-curl 'http://localhost:8080/api/events?status=DRAFT&startsFrom=2026-12-01T00:00:00Z&startsBefore=2027-01-01T00:00:00Z&page=0&size=10&sort=startsAt,desc'
+# 5. Look up reservation summary by reference (omits customerName and customerEmail)
+curl http://localhost:8080/api/reservations/VF-ABCDEFGH23
+
+# 6. Cancel reservation before event starts (idempotent; restores capacity)
+curl -i -X POST http://localhost:8080/api/reservations/VF-ABCDEFGH23/cancel
+
+# 7. List events with pagination and optional status / [startsFrom, startsBefore) filters
+curl 'http://localhost:8080/api/events?status=PUBLISHED&startsFrom=2027-01-01T00:00:00Z&startsBefore=2028-01-01T00:00:00Z&page=0&size=10&sort=startsAt,asc'
 ```
 
-- `startsFrom` is an inclusive lower bound, `startsBefore` an exclusive upper bound, both on `startsAt`.
-  `startsFrom` must be earlier than `startsBefore`. Prefer `Z`; a literal `+` in a query string must be written `%2B`.
-- Allowed sort properties: `id`, `title`, `startsAt`, `endsAt`, `capacity`, `status` (`,asc` or `,desc`). `id` is always appended as a tie-breaker.
-- The create body accepts only `title`, `description`, `venueName`, `startsAt`, `endsAt`, `capacity`.
-  Sending `id`, `status`, `createdAt` or any unknown property returns 400.
-- Errors are RFC 9457 `ProblemDetail`, with per-field details in `errors`:
+### Error responses (`application/problem+json`)
 
-```json
-{ "type": "https://venueflow.dev/problems/bad-request", "title": "Validation failed", "status": 400,
-  "detail": "One or more fields are invalid.", "instance": "/api/events",
-  "errors": { "capacity": "must be greater than 0" } }
-```
+- `400 Bad Request`: invalid fields, filters, or query parameters (`errors` map with per-field details).
+- `404 Not Found`: missing event (`eventId`) or missing reservation (`reference`).
+- `409 Conflict`: invalid state transition (`INVALID_EVENT_STATE`, `EVENT_IN_PAST`), closed booking
+  (`EVENT_NOT_PUBLISHED`, `EVENT_ALREADY_STARTED`), or insufficient seats (`INSUFFICIENT_CAPACITY`
+  with `remainingCapacity`).
+- `503 Service Unavailable` (`Retry-After: 1`): bounded pessimistic lock timeout (`lock.timeout = 5000ms`)
+  under heavy concurrent contention on the same event.
 
-## Time zones
+## Local manual demo walkthrough
 
-- Storage and API: UTC. Oracle column type `TIMESTAMP(6) WITH TIME ZONE`, mapped to `java.time.Instant`
-  (`hibernate.jdbc.time_zone=UTC`). Values are truncated to microseconds so what the API returns equals what is stored.
-- API input: any ISO-8601 timestamp with an explicit offset (`Z`, `+02:00`). A timestamp without offset is rejected.
-- Angular: `datetime-local` inputs have no zone, so they are interpreted as the user's local time
-  (`new Date(value).toISOString()`), never as UTC. Dates are displayed in the browser's time zone
-  with the zone name (for example "CET") shown; the details page also names the IANA zone.
+1. Start Oracle (`cd infra && docker compose up -d`), the backend (`cd backend && ./mvnw spring-boot:run`),
+   and the frontend (`cd frontend && npm start`).
+2. In the browser at <http://localhost:4200/events/new>, create a future event with `capacity = 5`.
+3. On the Event Detail page (`/events/{id}`), click **Publish Event** to transition it from `DRAFT`
+   to `PUBLISHED`.
+4. Fill in the **Reserve Your Places** form (`quantity = 3`) and click **Confirm Reservation**.
+   Verify the confirmation card displays the `VF-...` reference code and the capacity bar updates to
+   `2 of 5 seats remaining (3 confirmed)`.
+5. Click **Open Reservation Summary** (or navigate to `/reservations`) and look up the `VF-...`
+   reference. Verify personal customer details are omitted from the public summary.
+6. Click **Cancel Reservation** and confirm. Verify the reservation status becomes `CANCELLED` and
+   the event's remaining capacity returns to `5 of 5 seats remaining`.
 
 ## Tests
 
 ```bash
-# Backend: fast tests (domain rules, query rules, HTTP contract). No Docker needed.
+# Backend: fast unit & WebMvc slice tests (no Docker needed)
 cd backend && ./mvnw test
 
-# Backend: all tests including Oracle integration tests (*IT). Needs Docker running.
-# Testcontainers starts gvenzl/oracle-free:23.9-slim-faststart; the first run pulls ~1 GB.
+# Backend: all tests including Oracle integration & concurrency tests (*IT)
 cd backend && ./mvnw verify
 
-# Frontend: unit tests (Karma needs Chrome/Chromium), then production build
+# Run only the Milestone 2 Oracle concurrency & reservation lifecycle integration test
+cd backend && ./mvnw verify -Dit.test=ReservationConcurrencyIT
+
+# Frontend: unit tests (Karma + ChromeHeadless) and production build
 cd frontend && npm test -- --watch=false --browsers=ChromeHeadless
 cd frontend && npm run build
-```
-
-## Database persistence and lifecycle
-
-- Data lives in the named volume `venueflow_oracle_data`.
-- Normal stop/start keeps data: `docker compose stop` / `docker compose start` (or `down` then `up -d`).
-- Scripts in `infra/oracle/init` run **only when the volume is empty** (first initialisation). Editing them later has no effect on an existing volume.
-- Responsibilities: the container creates the application user (and `01-grant-app-user.sh` makes its privileges explicit); Liquibase creates tables, sequences, constraints and indexes.
-- Liquibase changesets are immutable once applied. To evolve the schema, add a new changeset file and include it in `db.changelog-master.xml`.
-
-> ⚠️ **Destructive:** this deletes the database and all events, and re-runs initialisation:
-> ```bash
-> cd infra && docker compose down -v
-> ```
-
-## Troubleshooting
-
-| Symptom | Likely cause and fix |
-| --- | --- |
-| `docker compose` complains a variable is missing | `infra/.env` does not exist. Copy it from `.env.example`. |
-| Backend fails with `Could not resolve placeholder 'APP_USER_PASSWORD'` | Variables were not exported in the shell that runs Maven (see step 1). |
-| `ORA-01017 invalid username/password` | The password in your shell differs from the one the volume was initialised with. Passwords are fixed on first initialisation; use the original value or (destructive) recreate the volume. |
-| `ORA-12514` / connection refused right after start | Database still starting. Wait for `healthy`. |
-| `port is already allocated` on 1521 | Another Oracle is running. Stop it or set `ORACLE_PORT` in `infra/.env` (and export it for the backend). |
-| Integration tests cannot find Docker | Start Docker; Testcontainers needs a reachable Docker engine. |
-| UI shows "Cannot reach the server" | Backend not running on port 8080, or `npm start` was not used (the proxy only exists in the dev server). |
-| Image pull fails or is very slow | The Oracle image is large (~1 GB). Retry on a good connection. |
-
-## Repository layout
-
-```
-backend/   Spring Boot API (Maven wrapper)
-frontend/  Angular app
-infra/     docker-compose.yml, .env.example, Oracle init scripts
-docs/      architecture and milestone notes
 ```
