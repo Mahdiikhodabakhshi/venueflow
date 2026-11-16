@@ -25,8 +25,24 @@ services:
       timeout: 5s
       retries: 30
       start_period: 60s
-    restart: unless-stopped
+  
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8180}:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:?Set KEYCLOAK_ADMIN_USERNAME}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD}
+      KC_DB: dev-file
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8180}
+      VENUEFLOW_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?Set KEYCLOAK_CLIENT_SECRET}
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      - ./keycloak/realm:/opt/keycloak/data/import:ro
 
 volumes:
   oracle_data:
     name: venueflow_oracle_data
+  keycloak_data:
+    name: venueflow_keycloak_data
