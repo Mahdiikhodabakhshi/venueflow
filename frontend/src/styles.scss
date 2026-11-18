@@ -6,106 +6,151 @@
 @include cdk.overlay();
 
 :root {
-  --color-charcoal-blue-50: #eef4f7;
-  --color-charcoal-blue-100: #dceaef;
-  --color-charcoal-blue-200: #b9d4df;
-  --color-charcoal-blue-300: #96bfcf;
-  --color-charcoal-blue-400: #73a9bf;
-  --color-charcoal-blue-500: #5094af;
-  --color-charcoal-blue-600: #40768c;
-  --color-charcoal-blue-700: #305969;
-  --color-charcoal-blue-800: #203b46;
-  --color-charcoal-blue-900: #101e23;
-  --color-charcoal-blue-950: #0b1518;
+  /* Core VenueFlow Palette */
+  --vf-navy: #14213d;
+  --vf-orange: #fca311;
+  --vf-grey: #e5e5e5;
+  --vf-white: #ffffff;
+  --vf-black: #000000;
 
-  --color-verdigris-50: #ebfaf8;
-  --color-verdigris-100: #d7f4f1;
-  --color-verdigris-200: #aeeae3;
-  --color-verdigris-300: #86dfd5;
-  --color-verdigris-400: #5ed4c6;
-  --color-verdigris-500: #36c9b8;
-  --color-verdigris-600: #2ba193;
-  --color-verdigris-700: #20796f;
-  --color-verdigris-800: #15514a;
-  --color-verdigris-900: #0b2825;
-  --color-verdigris-950: #071c1a;
+  /* Derived Atmospheric & Surface Tokens */
+  --vf-canvas-deep: #0b1325;
+  --vf-surface-opaque: #14213d;
+  --vf-surface-panel-opaque: #111d36;
+  --vf-surface-card-opaque: #152341;
+  --vf-surface-glass: rgba(20, 33, 61, 0.78);
+  --vf-surface-panel: rgba(17, 29, 54, 0.88);
+  --vf-surface-card: rgba(20, 33, 61, 0.8);
+  --vf-surface-elevated: #1b2c50;
+  --vf-surface-input: #0f1a30;
 
-  --color-tuscan-sun-50: #fcf6e9;
-  --color-tuscan-sun-100: #f8eed3;
-  --color-tuscan-sun-200: #f2dca6;
-  --color-tuscan-sun-300: #ebcb7a;
-  --color-tuscan-sun-400: #e4ba4e;
-  --color-tuscan-sun-500: #dea821;
-  --color-tuscan-sun-600: #b1871b;
-  --color-tuscan-sun-700: #856514;
-  --color-tuscan-sun-800: #59430d;
-  --color-tuscan-sun-900: #2c2207;
-  --color-tuscan-sun-950: #1f1805;
+  /* Borders & Glows */
+  --vf-border-subtle: rgba(229, 229, 229, 0.14);
+  --vf-border-strong: rgba(229, 229, 229, 0.28);
+  --vf-border-orange: rgba(252, 163, 17, 0.58);
+  --vf-glow-orange: rgba(252, 163, 17, 0.16);
 
-  --color-sandy-brown-50: #fdf1e7;
-  --color-sandy-brown-100: #fce3cf;
-  --color-sandy-brown-200: #f8c8a0;
-  --color-sandy-brown-300: #f5ac70;
-  --color-sandy-brown-400: #f29040;
-  --color-sandy-brown-500: #ee7411;
-  --color-sandy-brown-600: #bf5d0d;
-  --color-sandy-brown-700: #8f460a;
-  --color-sandy-brown-800: #5f2f07;
-  --color-sandy-brown-900: #301703;
-  --color-sandy-brown-950: #211002;
+  /* Typography & Semantic Colors */
+  --vf-text-primary: #ffffff;
+  --vf-text-secondary: #e5e5e5;
+  --vf-text-muted: rgba(229, 229, 229, 0.74);
 
-  --color-burnt-peach-50: #fcece9;
-  --color-burnt-peach-100: #f9dad2;
-  --color-burnt-peach-200: #f3b5a5;
-  --color-burnt-peach-300: #ed9078;
-  --color-burnt-peach-400: #e76a4b;
-  --color-burnt-peach-500: #e0451f;
-  --color-burnt-peach-600: #b43718;
-  --color-burnt-peach-700: #872a12;
-  --color-burnt-peach-800: #5a1c0c;
-  --color-burnt-peach-900: #2d0e06;
-  --color-burnt-peach-950: #1f0a04;
+  --vf-success-bg: rgba(34, 197, 94, 0.14);
+  --vf-success-border: rgba(74, 222, 128, 0.42);
+  --vf-success-text: #bbf7d0;
+
+  --vf-warning-bg: rgba(252, 163, 17, 0.14);
+  --vf-warning-border: rgba(252, 163, 17, 0.48);
+  --vf-warning-text: #ffd485;
+
+  --vf-error-bg: rgba(239, 68, 68, 0.16);
+  --vf-error-border: rgba(248, 113, 113, 0.45);
+  --vf-error-text: #fecaca;
 }
 
-// Material theme through the public theming API + Material 3 system token alignment to the palette.
+/* Public Angular Material 3 dark theme & semantic token alignment */
 html {
-  color-scheme: light;
+  color-scheme: dark;
   @include mat.theme(
     (
       color: (
-        primary: mat.$cyan-palette,
-        tertiary: mat.$orange-palette,
+        theme-type: dark,
+        primary: mat.$orange-palette,
+        tertiary: mat.$azure-palette,
       ),
       typography: system-ui,
       density: 0,
     )
   );
 
-  // Bind Material 3 semantic tokens to our custom palette
-  --mat-sys-primary: var(--color-charcoal-blue-700);
-  --mat-sys-on-primary: #ffffff;
-  --mat-sys-primary-container: var(--color-verdigris-100);
-  --mat-sys-on-primary-container: var(--color-verdigris-900);
-  --mat-sys-secondary: var(--color-verdigris-700);
-  --mat-sys-on-secondary: #ffffff;
-  --mat-sys-secondary-container: var(--color-verdigris-100);
-  --mat-sys-on-secondary-container: var(--color-verdigris-900);
-  --mat-sys-tertiary: var(--color-sandy-brown-600);
-  --mat-sys-on-tertiary: #ffffff;
-  --mat-sys-tertiary-container: var(--color-tuscan-sun-100);
-  --mat-sys-on-tertiary-container: var(--color-tuscan-sun-900);
-  --mat-sys-error: var(--color-burnt-peach-600);
-  --mat-sys-on-error: #ffffff;
-  --mat-sys-error-container: var(--color-burnt-peach-100);
-  --mat-sys-on-error-container: var(--color-burnt-peach-900);
-  --mat-sys-surface: #ffffff;
-  --mat-sys-surface-container-lowest: #ffffff;
-  --mat-sys-surface-container-low: var(--color-charcoal-blue-50);
-  --mat-sys-surface-container: var(--color-charcoal-blue-50);
-  --mat-sys-on-surface: var(--color-charcoal-blue-950);
-  --mat-sys-on-surface-variant: var(--color-charcoal-blue-700);
-  --mat-sys-outline: var(--color-charcoal-blue-400);
-  --mat-sys-outline-variant: var(--color-charcoal-blue-200);
+  --mat-sys-primary: var(--vf-orange);
+  --mat-sys-on-primary: var(--vf-black);
+  --mat-sys-primary-container: rgba(252, 163, 17, 0.2);
+  --mat-sys-on-primary-container: #ffe4b5;
+  --mat-sys-secondary: #263b66;
+  --mat-sys-on-secondary: var(--vf-white);
+  --mat-sys-secondary-container: rgba(252, 163, 17, 0.18);
+  --mat-sys-on-secondary-container: var(--vf-white);
+  --mat-sys-tertiary: var(--vf-grey);
+  --mat-sys-on-tertiary: var(--vf-black);
+  --mat-sys-error: #f87171;
+  --mat-sys-on-error: var(--vf-black);
+  --mat-sys-error-container: rgba(239, 68, 68, 0.22);
+  --mat-sys-on-error-container: #fecaca;
+  --mat-sys-surface: var(--vf-navy);
+  --mat-sys-surface-container-lowest: var(--vf-canvas-deep);
+  --mat-sys-surface-container-low: #111d36;
+  --mat-sys-surface-container: var(--vf-surface-elevated);
+  --mat-sys-surface-container-high: #21345c;
+  --mat-sys-surface-variant: #1b2c50;
+  --mat-sys-on-surface: var(--vf-white);
+  --mat-sys-on-surface-variant: var(--vf-grey);
+  --mat-sys-outline: rgba(229, 229, 229, 0.36);
+  --mat-sys-outline-variant: rgba(229, 229, 229, 0.16);
+  --mat-sys-inverse-surface: var(--vf-surface-elevated);
+  --mat-sys-inverse-on-surface: var(--vf-white);
+  --mat-sys-inverse-primary: var(--vf-orange);
+
+  @include mat.button-overrides(
+    (
+      filled-container-color: var(--vf-orange),
+      filled-label-text-color: var(--vf-black),
+      filled-state-layer-color: var(--vf-black),
+      filled-ripple-color: rgba(0, 0, 0, 0.16),
+      filled-disabled-container-color: rgba(229, 229, 229, 0.14),
+      filled-disabled-label-text-color: rgba(229, 229, 229, 0.5),
+      outlined-label-text-color: var(--vf-white),
+      outlined-outline-color: var(--vf-border-strong),
+      outlined-state-layer-color: var(--vf-white),
+      outlined-ripple-color: rgba(255, 255, 255, 0.16),
+      text-label-text-color: var(--vf-grey),
+      text-state-layer-color: var(--vf-white),
+      text-ripple-color: rgba(255, 255, 255, 0.14),
+    )
+  );
+
+  @include mat.menu-overrides(
+    (
+      container-color: #162444,
+      item-label-text-color: var(--vf-white),
+      item-icon-color: var(--vf-orange),
+      divider-color: var(--vf-border-subtle),
+    )
+  );
+
+  @include mat.paginator-overrides(
+    (
+      container-background-color: transparent,
+      container-text-color: var(--vf-grey),
+      enabled-icon-color: var(--vf-white),
+      disabled-icon-color: rgba(229, 229, 229, 0.35),
+    )
+  );
+
+  @include mat.form-field-overrides(
+    (
+      outlined-input-text-color: var(--vf-white),
+      outlined-input-text-placeholder-color: rgba(229, 229, 229, 0.54),
+      outlined-label-text-color: var(--vf-grey),
+      outlined-outline-color: rgba(229, 229, 229, 0.28),
+      select-option-text-color: var(--vf-white),
+    )
+  );
+
+  @include mat.select-overrides(
+    (
+      panel-background-color: #162444,
+      enabled-trigger-text-color: var(--vf-white),
+    )
+  );
+
+  @include mat.option-overrides(
+    (
+      label-text-color: var(--vf-white),
+      selected-state-label-text-color: var(--vf-orange),
+      selected-state-layer-color: rgba(252, 163, 17, 0.16),
+    )
+  );
 }
 
 *,
@@ -117,10 +162,12 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: var(--color-charcoal-blue-50);
-  background-image: radial-gradient(at 100% 0%, rgba(54, 201, 184, 0.12) 0px, transparent 52%),
-    radial-gradient(at 0% 0%, rgba(222, 168, 33, 0.08) 0px, transparent 48%);
-  color: var(--color-charcoal-blue-950);
+  background-color: var(--vf-canvas-deep);
+  background-image:
+    radial-gradient(640px circle at 10% 8%, rgba(252, 163, 17, 0.11), transparent 62%),
+    radial-gradient(620px circle at 92% 14%, rgba(252, 163, 17, 0.13), transparent 58%),
+    radial-gradient(760px circle at 50% 0%, rgba(20, 33, 61, 0.92), var(--vf-canvas-deep) 74%);
+  color: var(--vf-text-primary);
   font: var(--mat-sys-body-large);
   -webkit-font-smoothing: antialiased;
 }
@@ -142,4 +189,237 @@ p {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--vf-orange);
+  outline-offset: 2px;
+}
+
+/* Shared VenueFlow Surfaces & Progressive Glass Fallbacks */
+.vf-panel {
+  background-color: var(--vf-surface-panel-opaque);
+  border: 1px solid var(--vf-border-subtle);
+  border-radius: 22px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.38);
+}
+
+.vf-card {
+  background-color: var(--vf-surface-card-opaque);
+  border: 1px solid var(--vf-border-subtle);
+  border-radius: 18px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+}
+
+.vf-glass {
+  background-color: rgba(20, 33, 61, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .vf-panel {
+    background-color: var(--vf-surface-panel);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+
+  .vf-card {
+    background-color: var(--vf-surface-card);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  .vf-glass {
+    background-color: rgba(20, 33, 61, 0.72);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+}
+
+/* Primary & Ghost Actions */
+.vf-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background-color: var(--vf-orange);
+  color: var(--vf-black);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 8px 22px rgba(252, 163, 17, 0.24);
+  transition: background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+.vf-btn-primary:hover:not(:disabled) {
+  background-color: #ffb338;
+  box-shadow: 0 10px 26px rgba(252, 163, 17, 0.36);
+  transform: translateY(-1px);
+}
+
+.vf-btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.vf-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.vf-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--vf-border-strong);
+  background-color: rgba(255, 255, 255, 0.05);
+  color: var(--vf-white);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.vf-btn-ghost:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+.vf-btn-ghost:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.vf-pill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--vf-border-subtle);
+  background-color: rgba(255, 255, 255, 0.04);
+  color: var(--vf-grey);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.vf-pill-chip:hover {
+  border-color: var(--vf-border-strong);
+  background-color: rgba(255, 255, 255, 0.09);
+  color: var(--vf-white);
+}
+
+.vf-pill-chip.is-active {
+  border-color: var(--vf-orange);
+  background-color: rgba(252, 163, 17, 0.14);
+  color: var(--vf-white);
+}
+
+/* Text & Badge Helpers */
+.vf-text-muted {
+  color: var(--vf-text-muted);
+}
+
+.vf-text-secondary {
+  color: var(--vf-text-secondary);
+}
+
+.vf-tz-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--vf-grey);
+  border: 1px solid var(--vf-border-subtle);
+}
+
+/* Shared Banners */
+.vf-banner-error {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background-color: var(--vf-error-bg);
+  border: 1px solid var(--vf-error-border);
+  color: var(--vf-error-text);
+  font-size: 0.875rem;
+}
+
+.vf-banner-warning {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background-color: var(--vf-warning-bg);
+  border: 1px solid var(--vf-warning-border);
+  color: var(--vf-warning-text);
+  font-size: 0.875rem;
+}
+
+.vf-banner-success {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background-color: var(--vf-success-bg);
+  border: 1px solid var(--vf-success-border);
+  color: var(--vf-success-text);
+  font-size: 0.875rem;
+}
+
+/* Skeleton Loader */
+.vf-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(255, 255, 255, 0.1) 50%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  background-size: 200% 100%;
+  animation: vf-shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes vf-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Account Menu Panel Header */
+.vf-menu-header {
+  padding: 10px 16px 12px;
+  border-bottom: 1px solid var(--vf-border-subtle);
+  max-width: 240px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+
+  .vf-skeleton {
+    animation: none;
+  }
 }

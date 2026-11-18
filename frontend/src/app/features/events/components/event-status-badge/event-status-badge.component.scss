@@ -1,15 +1,16 @@
-// Each EventStatus maps to a distinct family from the custom palette with WCAG AA contrast.
+// Each EventStatus maps to a high-contrast pill suited to dark navy surfaces.
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: 0.72rem;
+  font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1.25;
   border: 1px solid transparent;
+  white-space: nowrap;
 }
 
 .dot {
@@ -20,25 +21,25 @@
 }
 
 .status-draft {
-  color: var(--color-tuscan-sun-800);
-  background: var(--color-tuscan-sun-100);
-  border-color: var(--color-tuscan-sun-300);
+  color: #ffd485;
+  background: rgba(252, 163, 17, 0.16);
+  border-color: rgba(252, 163, 17, 0.45);
 }
 
 .status-published {
-  color: var(--color-verdigris-800);
-  background: var(--color-verdigris-100);
-  border-color: var(--color-verdigris-300);
+  color: #bbf7d0;
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(74, 222, 128, 0.42);
 }
 
 .status-cancelled {
-  color: var(--color-burnt-peach-800);
-  background: var(--color-burnt-peach-100);
-  border-color: var(--color-burnt-peach-300);
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(248, 113, 113, 0.45);
 }
 
 .status-completed {
-  color: var(--color-charcoal-blue-800);
-  background: var(--color-charcoal-blue-100);
-  border-color: var(--color-charcoal-blue-300);
+  color: var(--vf-grey);
+  background: rgba(229, 229, 229, 0.12);
+  border-color: rgba(229, 229, 229, 0.28);
 }

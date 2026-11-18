@@ -58,6 +58,12 @@ public class Reservation {
     @Column(name = "status", nullable = false, length = 30)
     private ReservationStatus status;
 
+    @Column(name = "owner_issuer", length = 512, updatable = false)
+    private String ownerIssuer;
+
+    @Column(name = "owner_subject", length = 255, updatable = false)
+    private String ownerSubject;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -78,7 +84,10 @@ public class Reservation {
             String customerName,
             String customerEmail,
             int quantity,
-            Instant now) {
+            Instant now,
+            String ownerIssuer,
+            String ownerSubject
+) {
         if (event == null) {
             throw new InvalidRequestException("Reservation is invalid.", "eventId", "Event is required.");
         }
@@ -108,6 +117,18 @@ public class Reservation {
                     "Reservations are closed because the event has already started.");
         }
 
+        if (ownerIssuer == null
+                || ownerIssuer.isBlank()
+                || ownerIssuer.length() > 512) {
+            throw new IllegalArgumentException("A valid owner issuer is required.");
+        }
+
+        if (ownerSubject == null
+                || ownerSubject.isBlank()
+                || ownerSubject.length() > 255) {
+            throw new IllegalArgumentException("A valid owner subject is required.");
+        }
+
         Reservation reservation = new Reservation();
         reservation.event = event;
         reservation.reference = reference;
@@ -115,6 +136,8 @@ public class Reservation {
         reservation.customerEmail = customerEmail.strip();
         reservation.quantity = quantity;
         reservation.status = ReservationStatus.CONFIRMED;
+        reservation.ownerIssuer = ownerIssuer;
+        reservation.ownerSubject = ownerSubject;
         return reservation;
     }
 
@@ -187,5 +210,13 @@ public class Reservation {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public String getOwnerIssuer() {
+        return ownerIssuer;
+    }
+
+    public String getOwnerSubject() {
+        return ownerSubject;
     }
 }

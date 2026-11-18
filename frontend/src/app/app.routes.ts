@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { requireRole } from './auth/role.guard';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'events' },
@@ -11,6 +12,7 @@ export const routes: Routes = [
   {
     path: 'events/new',
     title: 'Create event · VenueFlow',
+    canActivate: [requireRole('ADMIN')],
     loadComponent: () =>
       import('./features/events/pages/event-create/event-create.page').then((m) => m.EventCreatePage),
   },
@@ -22,19 +24,27 @@ export const routes: Routes = [
   },
   {
     path: 'reservations',
-    title: 'Find reservation · VenueFlow',
+    title: 'My reservations · VenueFlow',
+    canActivate: [requireRole('CUSTOMER')],
+    loadComponent: () =>
+      import('./features/reservations/pages/my-reservations/my-reservations.page').then(
+        (m) => m.MyReservationsPage,
+      ),
+  },
+  {
+    path: 'reservations/:reference',
+    title: 'Reservation summary · VenueFlow',
+    canActivate: [requireRole('CUSTOMER')],
     loadComponent: () =>
       import('./features/reservations/pages/reservation-lookup/reservation-lookup.page').then(
         (m) => m.ReservationLookupPage,
       ),
   },
   {
-    path: 'reservations/:reference',
-    title: 'Reservation summary · VenueFlow',
+    path: 'access-denied',
+    title: 'Access unavailable · VenueFlow',
     loadComponent: () =>
-      import('./features/reservations/pages/reservation-lookup/reservation-lookup.page').then(
-        (m) => m.ReservationLookupPage,
-      ),
+      import('./shared/access-denied.page').then((m) => m.AccessDeniedPage),
   },
   { path: '**', redirectTo: 'events' },
 ];

@@ -1,12 +1,15 @@
-<section aria-labelledby="create-heading" class="space-y-6">
-  <div>
-    <a mat-button routerLink="/events" class="mb-2">← Back to events</a>
+<section aria-labelledby="create-heading" class="mx-auto max-w-6xl space-y-6">
+  <div class="space-y-3">
+    <a class="vf-btn-ghost text-sm" routerLink="/events">← Back to events</a>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 id="create-heading" class="text-2xl font-bold tracking-tight sm:text-3xl">Create event</h1>
-        <p class="mt-1 text-sm text-muted">
-          New events are initialized in <strong>DRAFT</strong> status. Type dates or use the interactive
-          <strong>Calendar</strong> &amp; <strong>Clock</strong> pickers in your local timezone ({{ timeZone }}).
+        <span class="vf-tz-chip">Display TZ: {{ timeZone }}</span>
+        <h1 id="create-heading" class="mt-2 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+          Create event
+        </h1>
+        <p class="mt-1 text-sm vf-text-muted">
+          New events start in <strong>DRAFT</strong> status. Enter local date and time values or use the
+          <strong>Date</strong> &amp; <strong>Clock</strong> pickers ({{ timeZone }}).
         </p>
       </div>
     </div>
@@ -14,19 +17,19 @@
 
   <div class="grid items-start gap-6 lg:grid-cols-3">
     <!-- Main Form Card -->
-    <div class="form-card lg:col-span-2">
+    <div class="vf-panel overflow-hidden lg:col-span-2">
       @if (saving()) {
         <mat-progress-bar mode="indeterminate" aria-label="Saving event"></mat-progress-bar>
       }
 
-      <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="p-6 space-y-6">
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="p-6 sm:p-7 space-y-6">
         <!-- Section 1: Event Identity -->
         <div class="space-y-4">
           <div class="section-header">
             <span class="step-badge">1</span>
             <div>
-              <h2 class="text-base font-semibold">Event Identity</h2>
-              <p class="text-xs text-muted">Public title and optional overview for attendees and staff.</p>
+              <h2 class="text-base font-bold text-white">Event Identity</h2>
+              <p class="text-xs vf-text-muted">Public title and optional overview for attendees.</p>
             </div>
           </div>
 
@@ -36,7 +39,7 @@
               matInput
               formControlName="title"
               maxlength="150"
-              placeholder="e.g. Cloud Native Architecture Summit 2026"
+              placeholder="e.g. Rooftop Jazz Evening"
               autocomplete="off"
               required
             />
@@ -55,7 +58,7 @@
               formControlName="description"
               rows="4"
               maxlength="4000"
-              placeholder="Provide agenda highlights, speaker notes, or entry instructions..."
+              placeholder="Share program highlights, doors time, or seating notes..."
             ></textarea>
             <mat-hint align="end">{{ form.controls.description.value.length }} / 4000</mat-hint>
           </mat-form-field>
@@ -68,8 +71,8 @@
           <div class="section-header">
             <span class="step-badge">2</span>
             <div>
-              <h2 class="text-base font-semibold">Venue &amp; Capacity</h2>
-              <p class="text-xs text-muted">Where the event takes place and maximum positive seating limit.</p>
+              <h2 class="text-base font-bold text-white">Venue &amp; Capacity</h2>
+              <p class="text-xs vf-text-muted">Location and total available seating limit.</p>
             </div>
           </div>
 
@@ -80,7 +83,7 @@
                 matInput
                 formControlName="venueName"
                 maxlength="200"
-                placeholder="e.g. Grand Auditorium · Hall B"
+                placeholder="e.g. Grand Hall · Madrid"
                 autocomplete="off"
                 required
               />
@@ -104,7 +107,7 @@
                 formControlName="capacity"
                 required
               />
-              <mat-hint>Positive integer (&gt; 0)</mat-hint>
+              <mat-hint>Whole number (&ge; 1)</mat-hint>
               @if (form.controls.capacity.hasError('required')) {
                 <mat-error>Capacity is required.</mat-error>
               } @else if (form.controls.capacity.hasError('min') || form.controls.capacity.hasError('pattern')) {
@@ -118,14 +121,14 @@
 
         <hr class="divider" />
 
-        <!-- Section 3: Schedule (Calendar + Clock Picker) -->
+        <!-- Section 3: Schedule -->
         <div class="space-y-4">
           <div class="section-header">
             <span class="step-badge">3</span>
             <div>
-              <h2 class="text-base font-semibold">Schedule ({{ timeZone }})</h2>
-              <p class="text-xs text-muted">
-                Type directly or click <strong>Date</strong> (Calendar) and <strong>Clock</strong> (radial 24h dial) to select.
+              <h2 class="text-base font-bold text-white">Schedule ({{ timeZone }})</h2>
+              <p class="text-xs vf-text-muted">
+                Type directly or use the <strong>Date</strong> and <strong>Clock</strong> controls in your local time.
               </p>
             </div>
           </div>
@@ -135,7 +138,7 @@
               formControlName="startsAt"
               label="Starts"
               [required]="true"
-              [hint]="'Local time (' + timeZone + ') · Click Date or Clock'"
+              [hint]="'Local time (' + timeZone + ')'"
               [invalid]="startsAtErrorMessage() !== null"
               [errorMessage]="startsAtErrorMessage()"
             />
@@ -152,14 +155,14 @@
         </div>
 
         @if (submitError(); as message) {
-          <div class="submit-error" role="alert">
+          <div class="vf-banner-error" role="alert">
             <strong>Could not save event:</strong> {{ message }}
           </div>
         }
 
         <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
-          <a mat-stroked-button routerLink="/events">Cancel</a>
-          <button mat-flat-button type="submit" [disabled]="saving()">
+          <a class="vf-btn-ghost" routerLink="/events">Cancel</a>
+          <button type="submit" class="vf-btn-primary" [disabled]="saving()">
             {{ saving() ? 'Saving…' : 'Create event' }}
           </button>
         </div>
@@ -167,48 +170,48 @@
     </div>
 
     <!-- Side Summary & Live UTC Conversion Preview -->
-    <aside class="preview-card space-y-4" aria-label="Live event preview">
+    <aside class="vf-panel preview-card space-y-4" aria-label="Live event preview">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-bold uppercase tracking-wider text-muted">Live Draft Preview</span>
+        <span class="text-xs font-bold uppercase tracking-wider vf-text-muted">Draft Summary</span>
         <app-event-status-badge status="DRAFT" />
       </div>
 
       <div>
-        <h3 class="text-lg font-bold break-words">
+        <h3 class="text-lg font-bold text-white break-words">
           {{ form.controls.title.value.trim() || 'Untitled Event' }}
         </h3>
-        <p class="mt-1 text-sm text-muted">
+        <p class="mt-1 text-sm vf-text-muted">
           {{ form.controls.venueName.value.trim() || 'No venue selected yet' }}
         </p>
       </div>
 
       <div class="preview-meta space-y-2 text-xs">
         <div class="flex justify-between">
-          <span class="text-muted">Capacity</span>
-          <span class="font-semibold">{{ form.controls.capacity.value || '—' }} seats</span>
+          <span class="vf-text-muted">Capacity</span>
+          <span class="font-semibold text-white">{{ form.controls.capacity.value || '—' }} seats</span>
         </div>
         @if (previewDuration(); as duration) {
           <div class="flex justify-between">
-            <span class="text-muted">Duration</span>
-            <span class="duration-val">{{ duration }}</span>
+            <span class="vf-text-muted">Duration</span>
+            <span class="font-bold text-vf-orange">{{ duration }}</span>
           </div>
         }
       </div>
 
       <div class="utc-box space-y-2">
-        <div class="utc-heading text-xs font-semibold">UTC API Payload Preview</div>
-        <div class="space-y-1 text-xs font-mono">
+        <div class="text-xs font-semibold text-white">UTC Schedule Conversion</div>
+        <div class="space-y-1 text-xs font-mono vf-text-secondary">
           <div>
-            <span class="text-muted">startsAt: </span>
+            <span class="vf-text-muted">Starts (UTC): </span>
             <span class="break-all">{{ previewUtcStart() }}</span>
           </div>
           <div>
-            <span class="text-muted">endsAt: </span>
+            <span class="vf-text-muted">Ends (UTC): </span>
             <span class="break-all">{{ previewUtcEnd() }}</span>
           </div>
         </div>
-        <p class="text-[11px] text-muted">
-          Server assigns <code>id</code>, <code>status="DRAFT"</code>, <code>createdAt</code>, and <code>updatedAt</code>.
+        <p class="text-[11px] vf-text-muted">
+          All timestamps are converted from {{ timeZone }} to UTC (ISO-8601) when saved.
         </p>
       </div>
     </aside>

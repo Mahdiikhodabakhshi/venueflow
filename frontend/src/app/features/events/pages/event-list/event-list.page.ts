@@ -3,21 +3,23 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { BehaviorSubject, catchError, map, of, switchMap, tap } from 'rxjs';
-import { LocalDateTimePipe } from '../../../../shared/datetime/local-date-time.pipe';
+import { AuthService } from '../../../../auth/auth.service';
 import { LocalDateTimePickerComponent } from '../../../../shared/datetime/local-datetime-picker.component';
 import { localInputToMillis, localInputToUtcIso, userTimeZone } from '../../../../shared/datetime/local-time';
 import { toApiProblem } from '../../../../shared/http/api-problem';
 import { EventsApi } from '../../api/events.api';
-import { EventStatusBadgeComponent } from '../../components/event-status-badge/event-status-badge.component';
+import { EventCardComponent } from '../../components/event-card/event-card.component';
+import { FeaturedEventCardComponent } from '../../components/featured-event-card/featured-event-card.component';
 import { EVENT_STATUSES, EventDto, EventStatus } from '../../models/event.model';
 import { Page } from '../../models/page.model';
+import { isEventStarted, remainingSeats } from '../../utils/event-visual';
+
+export type DateFilterPreset = 'all' | 'week' | 'month' | 'custom';
 
 @Component({
   selector: 'app-event-list-page',
@@ -27,14 +29,12 @@ import { Page } from '../../models/page.model';
     RouterLink,
     MatButtonModule,
     MatFormFieldModule,
-    MatInputModule,
     MatPaginatorModule,
     MatProgressBarModule,
     MatSelectModule,
-    MatTableModule,
-    LocalDateTimePipe,
     LocalDateTimePickerComponent,
-    EventStatusBadgeComponent,
+    FeaturedEventCardComponent,
+    EventCardComponent,
   ],
   templateUrl: './event-list.page.html',
   styleUrl: './event-list.page.scss',
@@ -42,9 +42,12 @@ import { Page } from '../../models/page.model';
 export class EventListPage {
   private readonly api = inject(EventsApi);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly auth = inject(AuthService);
 
   protected readonly statuses = EVENT_STATUSES;
-  protected readonly columns = ['title', 'venueName', 'startsAt', 'capacity', 'status'];
+  protected readonly filterStatuses = computed(() =>
+    this.auth.hasRole('ADMIN') ? this.statuses : (['PUBLISHED'] as const),
+  );
   protected readonly pageSizeOptions = [10, 20, 50];
   protected readonly timeZone = userTimeZone();
 
@@ -62,10 +65,52 @@ export class EventListPage {
   protected readonly pageSize = signal(20);
   protected readonly totalElements = signal(0);
   protected readonly activeFilterCount = signal(0);
+  protected readonly activeDatePreset = signal<DateFilterPreset>('all');
+  protected readonly showCustomDates = signal(false);
 
   protected readonly totalCapacityOnPage = computed(() =>
     this.events().reduce((sum, ev) => sum + ev.capacity, 0),
   );
+
+  /**
+   * Deterministically picks one featured spotlight event:
+   * 1) First upcoming PUBLISHED event with remaining seats,
+   * 2) Otherwise first upcoming PUBLISHED event,
+   * 3) Otherwise first event on the page (e.g. when Admin views DRAFTs or past events).
+   */
+  readonly featuredEvent = computed<EventDto | null>(() => {
+    const list = this.events();
+    if (list.length === 0) return null;
+    const nowMs = Date.now();
+    const upcomingPublished = list.filter(
+      (ev) => ev.status === 'PUBLISHED' && !isEventStarted(ev, nowMs),
+    );
+    const bookable = upcomingPublished.find((ev) => remainingSeats(ev) > 0);
+    return bookable ?? upcomingPublished[0] ?? list[0];
+  });
+
+  private readonly nonFeaturedEvents = computed<EventDto[]>(() => {
+    const featuredId = this.featuredEvent()?.id;
+    return this.events().filter((ev) => ev.id !== featuredId);
+  });
+
+  /** Up to 3 compact rows in the right-hand Discovery Panel without duplicating the featured event. */
+  readonly discoveryEvents = computed<EventDto[]>(() => {
+    return this.nonFeaturedEvents().slice(0, 3);
+  });
+
+  /** Complete current API page rendered in the Upcoming experiences catalog. */
+  readonly supportingEvents = computed<EventDto[]>(() => {
+    return this.events();
+  });
+
+  protected readonly pageRangeLabel = computed(() => {
+    const count = this.events().length;
+    if (count === 0) return '0';
+    const start = this.pageIndex() * this.pageSize() + 1;
+    const end = start + count - 1;
+    return `${start}–${end}`;
+  });
 
   private readonly reload$ = new BehaviorSubject<void>(undefined);
 
@@ -106,7 +151,37 @@ export class EventListPage {
     this.reload$.next();
   }
 
+  protected applyDatePreset(preset: DateFilterPreset): void {
+    if (preset === 'custom') {
+      this.activeDatePreset.set('custom');
+      this.showCustomDates.update((v) => !v);
+      return;
+    }
+
+    this.showCustomDates.set(false);
+    this.activeDatePreset.set(preset);
+
+    if (preset === 'all') {
+      this.filters.patchValue({ startsFrom: '', startsBefore: '' });
+      return;
+    }
+
+    const start = new Date();
+    const end = new Date(start.getTime());
+    end.setDate(end.getDate() + (preset === 'week' ? 7 : 30));
+    this.filters.patchValue({
+      startsFrom: formatLocalDateTimeInput(start),
+      startsBefore: formatLocalDateTimeInput(end),
+    });
+  }
+
+  protected onCustomDateInteraction(): void {
+    this.activeDatePreset.set('custom');
+  }
+
   protected resetFilters(): void {
+    this.activeDatePreset.set('all');
+    this.showCustomDates.set(false);
     this.filters.reset({ status: null, startsFrom: '', startsBefore: '' });
   }
 
@@ -141,4 +216,13 @@ export class EventListPage {
         ),
       );
   }
+}
+
+function formatLocalDateTimeInput(date: Date): string {
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  const hh = String(date.getHours()).padStart(2, '0');
+  const min = String(date.getMinutes()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
 }

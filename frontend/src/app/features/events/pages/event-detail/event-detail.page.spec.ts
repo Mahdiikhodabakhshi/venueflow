@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { AuthService } from '../../../../auth/auth.service';
 import { EventDto } from '../../models/event.model';
 import { EventDetailPage } from './event-detail.page';
 
@@ -34,6 +35,15 @@ describe('EventDetailPage', () => {
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
+    TestBed.inject(AuthService).loadCurrentUser().subscribe();
+    http.expectOne('/api/auth/me').flush({
+      issuer: 'http://localhost:8180/realms/venueflow',
+      subject: 'staff-customer-1',
+      username: 'staff-customer',
+      name: 'VenueFlow Admin Customer',
+      email: 'admin-customer@example.test',
+      roles: ['ADMIN', 'CUSTOMER'],
+    });
     fixture = TestBed.createComponent(EventDetailPage);
     fixture.componentRef.setInput('id', '7');
     page = fixture.componentInstance;

@@ -1,43 +1,47 @@
-<section class="mx-auto max-w-4xl space-y-6" aria-labelledby="detail-heading">
+<section class="mx-auto max-w-5xl space-y-6" aria-labelledby="detail-heading">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <a mat-button routerLink="/events">← Back to events</a>
+    <a class="vf-btn-ghost text-sm" routerLink="/events">← Back to events</a>
     <div class="flex flex-wrap items-center gap-2">
-      <a mat-stroked-button routerLink="/reservations">Look up a reservation</a>
-      <a mat-stroked-button routerLink="/events/new">+ Create another event</a>
+      @if (auth.hasRole('CUSTOMER')) {
+        <a class="vf-btn-ghost text-sm" routerLink="/reservations">My reservations</a>
+      }
+      @if (auth.hasRole('ADMIN')) {
+        <a class="vf-btn-ghost text-sm" routerLink="/events/new">Create another event</a>
+      }
     </div>
   </div>
 
   @switch (state().kind) {
     @case ('loading') {
-      <div class="bento-card overflow-hidden">
+      <div class="vf-panel overflow-hidden">
         <mat-progress-bar mode="indeterminate" aria-label="Loading event"></mat-progress-bar>
-        <div class="p-8 text-center">
-          <h1 id="detail-heading" class="text-lg font-semibold">Loading event details…</h1>
-          <p class="mt-1 text-sm text-muted">Fetching event record from the server.</p>
+        <div class="p-10 text-center space-y-2">
+          <h1 id="detail-heading" class="text-xl font-bold text-white">Loading event details…</h1>
+          <p class="text-sm vf-text-muted">Fetching the latest event schedule and seat availability.</p>
         </div>
       </div>
     }
     @case ('not-found') {
-      <div class="bento-card p-10 text-center space-y-3" role="status">
-        <h1 id="detail-heading" class="text-2xl font-bold">Event not found</h1>
-        <p class="text-sm text-muted">
-          Event <code>#{{ id() }}</code> does not exist or the link is not valid.
+      <div class="vf-panel p-10 text-center space-y-4" role="status">
+        <h1 id="detail-heading" class="text-2xl font-bold text-white">Event not found</h1>
+        <p class="text-sm vf-text-muted">
+          Event <code>#{{ id() }}</code> does not exist or is not currently available.
         </p>
-        <div class="pt-2">
-          <a mat-flat-button routerLink="/events">Return to Events Catalog</a>
+        <div class="pt-1">
+          <a class="vf-btn-primary" routerLink="/events">Return to Discover</a>
         </div>
       </div>
     }
     @case ('error') {
-      <div class="bento-card p-10 text-center space-y-3" role="alert">
-        <h1 id="detail-heading" class="text-2xl font-bold">Something went wrong</h1>
+      <div class="vf-panel p-10 text-center space-y-4" role="alert">
+        <h1 id="detail-heading" class="text-2xl font-bold text-white">Unable to load event</h1>
         @if (state(); as s) {
           @if (s.kind === 'error') {
-            <p class="error text-sm">{{ s.message }}</p>
+            <p class="text-sm vf-error-text">{{ s.message }}</p>
           }
         }
-        <div class="pt-2">
-          <button mat-stroked-button type="button" (click)="load()">Try again</button>
+        <div class="pt-1">
+          <button type="button" class="vf-btn-primary" (click)="load()">Try again</button>
         </div>
       </div>
     }
@@ -45,118 +49,142 @@
       @if (state(); as s) {
         @if (s.kind === 'loaded') {
           <!-- Hero Header Card -->
-          <div class="bento-card p-6 sm:p-8">
-            <div class="mb-3 flex flex-wrap items-center gap-3">
-              <span class="id-badge">Event #{{ s.event.id }}</span>
-              <app-event-status-badge [status]="s.event.status" />
-              <span class="duration-chip">
-                Duration: {{ formatDuration(s.event.startsAt, s.event.endsAt) }}
-              </span>
-            </div>
+          <div class="vf-panel overflow-hidden">
+            <div class="grid md:grid-cols-12 items-stretch">
+              <div class="detail-media md:col-span-5">
+                <img
+                  class="detail-img"
+                  [src]="eventImageSrc(s.event)"
+                  [alt]="eventImageAlt(s.event)"
+                  width="640"
+                  height="420"
+                  loading="eager"
+                  decoding="async"
+                  (error)="onImageError()"
+                />
+                <div class="detail-scrim" aria-hidden="true"></div>
+              </div>
 
-            <h1 id="detail-heading" class="text-2xl font-bold tracking-tight sm:text-3xl">
-              {{ s.event.title }}
-            </h1>
+              <div class="p-6 sm:p-7 md:col-span-7 flex flex-col justify-between gap-5">
+                <div class="space-y-3">
+                  <div class="flex flex-wrap items-center gap-2.5">
+                    <app-event-status-badge [status]="s.event.status" />
+                    <span class="duration-chip">
+                      Duration: {{ formatDuration(s.event.startsAt, s.event.endsAt) }}
+                    </span>
+                    <span class="vf-tz-chip">TZ: {{ timeZone }}</span>
+                  </div>
 
-            <div class="mt-4 flex flex-wrap items-center gap-4 text-sm">
-              <div class="meta-pill">
-                <span class="text-muted">Venue:</span>
-                <strong>{{ s.event.venueName }}</strong>
-              </div>
-              <div class="meta-pill">
-                <span class="text-muted">Total Capacity:</span>
-                <strong>{{ s.event.capacity }} seats</strong>
-              </div>
-              <div class="meta-pill">
-                <span class="text-muted">Confirmed:</span>
-                <strong>{{ reservedQuantity(s.event) }} reserved</strong>
-              </div>
-              <div class="meta-pill availability-pill" [class.sold-out-pill]="remainingCapacity(s.event) === 0">
-                <span>Available:</span>
-                <strong>{{ remainingCapacity(s.event) }} remaining</strong>
-              </div>
-            </div>
+                  <h1 id="detail-heading" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                    {{ s.event.title }}
+                  </h1>
 
-            <!-- Capacity Snapshot Progress Bar -->
-            <div class="mt-5 capacity-snapshot-box">
-              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span class="font-semibold">
-                  Capacity Snapshot: {{ remainingCapacity(s.event) }} of {{ s.event.capacity }} seats remaining
-                  ({{ reservedQuantity(s.event) }} confirmed)
-                </span>
-                <button
-                  type="button"
-                  class="refresh-link"
-                  (click)="refreshAvailability(s.event.id)"
-                >
-                  Refresh snapshot
-                </button>
+                  <div class="flex flex-wrap items-center gap-2.5 text-sm">
+                    <span class="meta-pill">
+                      <span class="vf-text-muted">Venue:</span>
+                      <strong class="text-white">{{ s.event.venueName }}</strong>
+                    </span>
+                    <span class="meta-pill">
+                      <span class="vf-text-muted">Capacity:</span>
+                      <strong class="text-white">{{ s.event.capacity }} seats</strong>
+                    </span>
+                    <span class="meta-pill">
+                      <span class="vf-text-muted">Confirmed:</span>
+                      <strong class="text-white">{{ reservedQuantity(s.event) }} reserved</strong>
+                    </span>
+                    <span
+                      class="meta-pill availability-pill"
+                      [class.sold-out-pill]="remainingCapacity(s.event) === 0"
+                    >
+                      <span>Available:</span>
+                      <strong>{{ remainingCapacity(s.event) }} remaining</strong>
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Capacity Snapshot Progress Bar -->
+                <div class="capacity-snapshot-box">
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span class="font-semibold text-white">
+                      Capacity Snapshot: {{ remainingCapacity(s.event) }} of {{ s.event.capacity }} seats remaining
+                      ({{ reservedQuantity(s.event) }} confirmed)
+                    </span>
+                    <button
+                      type="button"
+                      class="refresh-link"
+                      (click)="refreshAvailability(s.event.id)"
+                    >
+                      Refresh availability
+                    </button>
+                  </div>
+                  <div class="capacity-meter mt-2.5" aria-hidden="true">
+                    <div
+                      class="capacity-meter-fill"
+                      [class.meter-full]="remainingCapacity(s.event) === 0"
+                      [style.width.%]="occupancyPercent(s.event)"
+                    ></div>
+                  </div>
+                  <p class="mt-2 text-xs vf-text-muted">
+                    Availability reflects a live snapshot and is verified at confirmation.
+                  </p>
+                </div>
               </div>
-              <div class="capacity-meter mt-2" aria-hidden="true">
-                <div
-                  class="capacity-meter-fill"
-                  [class.meter-full]="remainingCapacity(s.event) === 0"
-                  [style.width.%]="occupancyPercent(s.event)"
-                ></div>
-              </div>
-              <p class="mt-1.5 text-[11px] text-muted">
-                Displayed availability is a point-in-time snapshot. Final seat availability is verified inside an
-                Oracle database lock when a reservation is submitted.
-              </p>
             </div>
           </div>
 
-          <!-- Publishing & Reservations Section -->
-          @if (s.event.status === 'DRAFT') {
-            <div class="bento-card publish-card p-6 sm:p-7 space-y-4" role="region" aria-labelledby="publish-heading">
+          <!-- Admin Publishing Section -->
+          @if (s.event.status === 'DRAFT' && auth.hasRole('ADMIN')) {
+            <div class="vf-panel publish-card p-6 sm:p-7 space-y-4" role="region" aria-labelledby="publish-heading">
               @if (publishing()) {
                 <mat-progress-bar mode="indeterminate" aria-label="Publishing event"></mat-progress-bar>
               }
               <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="space-y-1 max-w-xl">
-                  <span class="section-kicker">Draft Lifecycle</span>
-                  <h2 id="publish-heading" class="text-lg font-bold">Ready to open reservations?</h2>
+                  <span class="section-kicker">Event Publishing</span>
+                  <h2 id="publish-heading" class="text-lg font-bold text-white">Ready to open reservations?</h2>
                   @if (isStarted(s.event)) {
-                    <p class="text-sm error">
+                    <p class="text-sm vf-error-text">
                       This draft event's start time is already in the past, so it cannot be published.
                     </p>
                   } @else {
-                    <p class="text-sm text-muted">
+                    <p class="text-sm vf-text-muted">
                       Publishing transitions this event from <strong>DRAFT</strong> to <strong>PUBLISHED</strong> and
-                      immediately opens its {{ s.event.capacity }} seats for customer reservations.
+                      opens its {{ s.event.capacity }} seats for customer reservations.
                     </p>
                   }
                 </div>
 
-                <button
-                  mat-flat-button
-                  type="button"
-                  class="publish-btn"
-                  [disabled]="publishing() || isStarted(s.event)"
-                  (click)="publishEvent(s.event)"
-                >
-                  {{ publishing() ? 'Publishing…' : 'Publish Event' }}
-                </button>
+                @if (!isStarted(s.event)) {
+                  <button
+                    type="button"
+                    class="vf-btn-primary"
+                    [disabled]="publishing()"
+                    (click)="publishEvent(s.event)"
+                  >
+                    {{ publishing() ? 'Publishing…' : 'Publish Event' }}
+                  </button>
+                }
               </div>
 
               @if (publishError(); as err) {
-                <div class="conflict-banner" role="alert">
+                <div class="vf-banner-error" role="alert">
                   <strong>Could not publish event:</strong> {{ err }}
                 </div>
               }
             </div>
           }
 
+          <!-- Seat Reservations Section (Clean Solid Dark Surface) -->
           @if (s.event.status === 'PUBLISHED') {
-            <div class="bento-card p-6 sm:p-7 space-y-5" role="region" aria-labelledby="booking-heading">
+            <div class="vf-panel p-6 sm:p-8 space-y-5" role="region" aria-labelledby="booking-heading">
               @if (reserving() || cancelling()) {
                 <mat-progress-bar mode="indeterminate" aria-label="Processing reservation"></mat-progress-bar>
               }
 
-              <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <span class="section-kicker">Seat Reservations</span>
-                  <h2 id="booking-heading" class="text-xl font-bold">
+                  <h2 id="booking-heading" class="mt-0.5 text-xl font-bold text-white">
                     @if (activeReservation()) {
                       Reservation Confirmation
                     } @else if (isStarted(s.event)) {
@@ -168,16 +196,17 @@
                     }
                   </h2>
                 </div>
-                <a mat-button routerLink="/reservations">Have a reference code? Look up reservation →</a>
+                @if (auth.hasRole('CUSTOMER')) {
+                  <a class="vf-btn-ghost text-xs" routerLink="/reservations">Have a reference code? View summary →</a>
+                }
               </div>
 
-              <!-- Confirmation View after creating (or cancelling) a reservation -->
               @if (activeReservation(); as res) {
                 <div class="confirmation-box space-y-4" role="status">
                   <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p class="text-xs font-semibold uppercase tracking-wider text-muted">
-                        Public Reservation Reference
+                      <p class="text-xs font-semibold uppercase tracking-wider vf-text-muted">
+                        Reservation Reference
                       </p>
                       <p class="reference-code mt-0.5">{{ res.reference }}</p>
                     </div>
@@ -192,50 +221,42 @@
                   <dl class="grid gap-3 sm:grid-cols-3 text-sm">
                     <div class="schedule-box">
                       <dt>Customer</dt>
-                      <dd class="font-semibold">{{ res.customerName }}</dd>
-                      <dd class="text-xs text-muted">{{ res.customerEmail }}</dd>
+                      <dd class="font-semibold text-white">{{ res.customerName }}</dd>
+                      <dd class="text-xs vf-text-muted">{{ res.customerEmail }}</dd>
                     </div>
                     <div class="schedule-box">
                       <dt>Reserved Places</dt>
-                      <dd class="font-semibold">{{ res.quantity }} seat(s)</dd>
-                      <dd class="text-xs text-muted">Event #{{ res.eventId }} · {{ res.venueName }}</dd>
+                      <dd class="font-semibold text-white">{{ res.quantity }} seat(s)</dd>
+                      <dd class="text-xs vf-text-muted">{{ res.venueName }}</dd>
                     </div>
                     <div class="schedule-box">
-                      <dt>Booked At</dt>
-                      <dd class="font-semibold">{{ res.createdAt | localDateTime }}</dd>
-                      <dd class="font-mono text-[11px] text-muted">{{ res.createdAt }}</dd>
+                      <dt>Booked At ({{ timeZone }})</dt>
+                      <dd class="font-semibold text-white">{{ res.createdAt | localDateTime }}</dd>
+                      <dd class="font-mono text-[11px] vf-text-muted">{{ res.createdAt }}</dd>
                     </div>
                   </dl>
 
                   @if (cancelError(); as cErr) {
-                    <div class="conflict-banner" role="alert">
+                    <div class="vf-banner-error" role="alert">
                       <strong>Cancellation failed:</strong> {{ cErr }}
                     </div>
                   }
 
                   <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
                     <div class="flex flex-wrap items-center gap-2">
-                      <a
-                        mat-stroked-button
-                        [routerLink]="['/reservations', res.reference]"
-                      >
+                      <a class="vf-btn-ghost text-sm" [routerLink]="['/reservations', res.reference]">
                         Open Reservation Summary
                       </a>
-                      <button
-                        mat-button
-                        type="button"
-                        (click)="startAnotherReservation()"
-                      >
+                      <button mat-button type="button" (click)="startAnotherReservation()">
                         Book another reservation
                       </button>
                     </div>
 
-                    @if (res.status === 'CONFIRMED' && !isStarted(s.event)) {
+                    @if (auth.hasRole('CUSTOMER') && res.status === 'CONFIRMED' && !isStarted(s.event)) {
                       @if (!confirmingCancel()) {
                         <button
                           mat-stroked-button
                           type="button"
-                          class="cancel-trigger-btn"
                           [disabled]="cancelling()"
                           (click)="requestCancelConfirmation()"
                         >
@@ -243,7 +264,7 @@
                         </button>
                       } @else {
                         <div class="confirm-cancel-bar" role="group" aria-label="Confirm cancellation">
-                          <span class="text-xs font-semibold">
+                          <span class="text-xs font-semibold text-white">
                             Release {{ res.quantity }} seat(s) and cancel <code>{{ res.reference }}</code>?
                           </span>
                           <button
@@ -269,179 +290,183 @@
                   </div>
                 </div>
               } @else if (isStarted(s.event)) {
-                <div class="closed-banner" role="status">
+                <div class="vf-banner-warning" role="status">
                   <strong>Reservations are closed.</strong> This event has already started.
+                </div>
+              } @else if (remainingCapacity(s.event) === 0) {
+                <div class="vf-banner-warning flex flex-wrap items-center justify-between gap-3" role="status">
+                  <div>
+                    <strong>This event is currently sold out (0 seats remaining).</strong>
+                    <p class="mt-1 text-xs vf-text-secondary">
+                      If a reservation is cancelled before the event starts, seats may become available again.
+                    </p>
+                  </div>
+                  <button type="button" class="vf-btn-ghost text-xs" (click)="refreshAvailability(s.event.id)">
+                    Check availability again
+                  </button>
+                </div>
+              } @else if (auth.state() === 'loading') {
+                <p class="vf-banner-warning" role="status">Checking your account before enabling reservations…</p>
+              } @else if (auth.state() === 'error') {
+                <p class="vf-banner-error" role="status">
+                  Your account could not be verified. Retry the session check above before booking.
+                </p>
+              } @else if (!auth.hasRole('CUSTOMER')) {
+                <div class="vf-banner-warning flex flex-wrap items-center justify-between gap-3" role="status">
+                  @if (auth.state() === 'anonymous') {
+                    <span><strong>Sign in to book.</strong> Reservations require a customer account.</span>
+                    <button type="button" class="vf-btn-primary" (click)="auth.login('/events/' + s.event.id)">
+                      Sign in to book
+                    </button>
+                  } @else {
+                    <strong>Booking requires the CUSTOMER role.</strong>
+                  }
                 </div>
               } @else {
                 @if (reservationError(); as rErr) {
-                  <div class="conflict-banner" role="alert">
-                    <div>
-                      <strong>Could not complete reservation:</strong> {{ rErr }}
-                    </div>
-                    <p class="mt-1 text-xs">
-                      Your details have been preserved and the event's remaining capacity snapshot above has been
-                      refreshed ({{ remainingCapacity(s.event) }} seat(s) currently available). Adjust your quantity if
-                      needed and submit again.
+                  <div class="vf-banner-error space-y-1" role="alert">
+                    <div><strong>Could not complete reservation:</strong> {{ rErr }}</div>
+                    <p class="text-xs">
+                      Your details have been preserved and available seats have been refreshed
+                      ({{ remainingCapacity(s.event) }} seat(s) currently available). Adjust your quantity if needed and submit again.
                     </p>
                   </div>
                 }
 
-                @if (remainingCapacity(s.event) === 0) {
-                  <div class="sold-out-banner" role="status">
-                    <div>
-                      <strong>This event is currently sold out (0 seats remaining).</strong>
-                      <p class="mt-1 text-xs text-muted">
-                        If another attendee cancels their reservation before the event starts, seats will become
-                        available again.
-                      </p>
-                    </div>
+                <form
+                  class="space-y-4"
+                  [formGroup]="reservationForm"
+                  (ngSubmit)="submitReservation(s.event)"
+                  novalidate
+                >
+                  <div class="grid gap-4 sm:grid-cols-3">
+                    <mat-form-field appearance="outline" class="w-full">
+                      <mat-label>Customer name</mat-label>
+                      <input
+                        matInput
+                        formControlName="customerName"
+                        maxlength="150"
+                        autocomplete="name"
+                        required
+                      />
+                      @if (reservationForm.controls.customerName.hasError('required') ||
+                           reservationForm.controls.customerName.hasError('blank')) {
+                        <mat-error>Customer name is required.</mat-error>
+                      } @else if (reservationForm.controls.customerName.hasError('server')) {
+                        <mat-error>{{ reservationForm.controls.customerName.getError('server') }}</mat-error>
+                      }
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" class="w-full">
+                      <mat-label>Customer email</mat-label>
+                      <input
+                        matInput
+                        type="email"
+                        formControlName="customerEmail"
+                        maxlength="254"
+                        autocomplete="email"
+                        required
+                      />
+                      @if (reservationForm.controls.customerEmail.hasError('required') ||
+                           reservationForm.controls.customerEmail.hasError('blank')) {
+                        <mat-error>Customer email is required.</mat-error>
+                      } @else if (reservationForm.controls.customerEmail.hasError('email')) {
+                        <mat-error>Enter a valid email address.</mat-error>
+                      } @else if (reservationForm.controls.customerEmail.hasError('server')) {
+                        <mat-error>{{ reservationForm.controls.customerEmail.getError('server') }}</mat-error>
+                      }
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" class="w-full">
+                      <mat-label>Quantity (seats)</mat-label>
+                      <input
+                        matInput
+                        type="number"
+                        min="1"
+                        [max]="remainingCapacity(s.event)"
+                        step="1"
+                        formControlName="quantity"
+                        required
+                      />
+                      <mat-hint>Up to {{ remainingCapacity(s.event) }} available</mat-hint>
+                      @if (reservationForm.controls.quantity.hasError('required')) {
+                        <mat-error>Quantity is required.</mat-error>
+                      } @else if (reservationForm.controls.quantity.hasError('min') ||
+                                  reservationForm.controls.quantity.hasError('pattern')) {
+                        <mat-error>Quantity must be a positive whole number.</mat-error>
+                      } @else if (reservationForm.controls.quantity.hasError('server')) {
+                        <mat-error>{{ reservationForm.controls.quantity.getError('server') }}</mat-error>
+                      }
+                    </mat-form-field>
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <p class="text-xs vf-text-muted">
+                      Immediate confirmation when capacity is available. Requests are never auto-retried.
+                    </p>
                     <button
-                      mat-stroked-button
-                      type="button"
-                      (click)="refreshAvailability(s.event.id)"
+                      type="submit"
+                      class="vf-btn-primary"
+                      [disabled]="reserving()"
                     >
-                      Check availability again
+                      {{ reserving() ? 'Reserving…' : 'Confirm Reservation' }}
                     </button>
                   </div>
-                } @else {
-                  <form
-                    class="space-y-4"
-                    [formGroup]="reservationForm"
-                    (ngSubmit)="submitReservation(s.event)"
-                    novalidate
-                  >
-                    <div class="grid gap-4 sm:grid-cols-3">
-                      <mat-form-field appearance="outline" class="w-full">
-                        <mat-label>Customer name</mat-label>
-                        <input
-                          matInput
-                          formControlName="customerName"
-                          maxlength="150"
-                          autocomplete="name"
-                          required
-                        />
-                        @if (reservationForm.controls.customerName.hasError('required') ||
-                             reservationForm.controls.customerName.hasError('blank')) {
-                          <mat-error>Customer name is required.</mat-error>
-                        } @else if (reservationForm.controls.customerName.hasError('server')) {
-                          <mat-error>{{ reservationForm.controls.customerName.getError('server') }}</mat-error>
-                        }
-                      </mat-form-field>
-
-                      <mat-form-field appearance="outline" class="w-full">
-                        <mat-label>Customer email</mat-label>
-                        <input
-                          matInput
-                          type="email"
-                          formControlName="customerEmail"
-                          maxlength="254"
-                          autocomplete="email"
-                          required
-                        />
-                        @if (reservationForm.controls.customerEmail.hasError('required') ||
-                             reservationForm.controls.customerEmail.hasError('blank')) {
-                          <mat-error>Customer email is required.</mat-error>
-                        } @else if (reservationForm.controls.customerEmail.hasError('email')) {
-                          <mat-error>Enter a valid email address.</mat-error>
-                        } @else if (reservationForm.controls.customerEmail.hasError('server')) {
-                          <mat-error>{{ reservationForm.controls.customerEmail.getError('server') }}</mat-error>
-                        }
-                      </mat-form-field>
-
-                      <mat-form-field appearance="outline" class="w-full">
-                        <mat-label>Quantity (seats)</mat-label>
-                        <input
-                          matInput
-                          type="number"
-                          min="1"
-                          [max]="remainingCapacity(s.event)"
-                          step="1"
-                          formControlName="quantity"
-                          required
-                        />
-                        <mat-hint>Up to {{ remainingCapacity(s.event) }} available</mat-hint>
-                        @if (reservationForm.controls.quantity.hasError('required')) {
-                          <mat-error>Quantity is required.</mat-error>
-                        } @else if (reservationForm.controls.quantity.hasError('min') ||
-                                    reservationForm.controls.quantity.hasError('pattern')) {
-                          <mat-error>Quantity must be a positive whole number.</mat-error>
-                        } @else if (reservationForm.controls.quantity.hasError('server')) {
-                          <mat-error>{{ reservationForm.controls.quantity.getError('server') }}</mat-error>
-                        }
-                      </mat-form-field>
-                    </div>
-
-                    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-                      <p class="text-xs text-muted">
-                        Immediate confirmation when capacity is available. Requests are never auto-retried.
-                      </p>
-                      <button
-                        mat-flat-button
-                        type="submit"
-                        [disabled]="reserving()"
-                      >
-                        {{ reserving() ? 'Reserving…' : 'Confirm Reservation' }}
-                      </button>
-                    </div>
-                  </form>
-                }
+                </form>
               }
             </div>
           }
 
-          <!-- Bento Details Grid -->
+          <!-- Schedule & Description Details Grid -->
           <div class="grid gap-6 md:grid-cols-3">
-            <!-- Schedule & Timezone Card -->
-            <div class="bento-card p-6 md:col-span-2 space-y-4">
+            <div class="vf-card p-6 md:col-span-2 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-sm font-bold uppercase tracking-wider text-muted">Schedule</h2>
-                <span class="tz-badge">Local Timezone: {{ timeZone }}</span>
+                <h2 class="text-sm font-bold uppercase tracking-wider vf-text-muted">Schedule</h2>
+                <span class="vf-tz-chip">Local Timezone: {{ timeZone }}</span>
               </div>
 
               <dl class="grid gap-4 sm:grid-cols-2">
                 <div class="schedule-box">
                   <dt>Starts (Local)</dt>
-                  <dd class="text-base font-semibold">
+                  <dd class="text-base font-semibold text-white">
                     <time [attr.datetime]="s.event.startsAt">
                       {{ s.event.startsAt | localDateTime: 'long' }}
                     </time>
                   </dd>
-                  <dd class="mt-1 font-mono text-xs text-muted">UTC: {{ s.event.startsAt }}</dd>
+                  <dd class="mt-1 font-mono text-xs vf-text-muted">UTC: {{ s.event.startsAt }}</dd>
                 </div>
 
                 <div class="schedule-box">
                   <dt>Ends (Local)</dt>
-                  <dd class="text-base font-semibold">
+                  <dd class="text-base font-semibold text-white">
                     <time [attr.datetime]="s.event.endsAt">
                       {{ s.event.endsAt | localDateTime: 'long' }}
                     </time>
                   </dd>
-                  <dd class="mt-1 font-mono text-xs text-muted">UTC: {{ s.event.endsAt }}</dd>
+                  <dd class="mt-1 font-mono text-xs vf-text-muted">UTC: {{ s.event.endsAt }}</dd>
                 </div>
               </dl>
             </div>
 
-            <!-- Audit Metadata Card -->
-            <div class="bento-card p-6 space-y-4">
-              <h2 class="text-sm font-bold uppercase tracking-wider text-muted">Server Audit</h2>
+            <div class="vf-card p-6 space-y-4">
+              <h2 class="text-sm font-bold uppercase tracking-wider vf-text-muted">Event Record</h2>
               <dl class="space-y-3 text-sm">
                 <div>
                   <dt>Created</dt>
-                  <dd class="font-medium">{{ s.event.createdAt | localDateTime }}</dd>
-                  <dd class="font-mono text-[11px] text-muted">{{ s.event.createdAt }}</dd>
+                  <dd class="font-medium text-white">{{ s.event.createdAt | localDateTime }}</dd>
+                  <dd class="font-mono text-[11px] vf-text-muted">{{ s.event.createdAt }}</dd>
                 </div>
                 <div>
                   <dt>Last updated</dt>
-                  <dd class="font-medium">{{ s.event.updatedAt | localDateTime }}</dd>
-                  <dd class="font-mono text-[11px] text-muted">{{ s.event.updatedAt }}</dd>
+                  <dd class="font-medium text-white">{{ s.event.updatedAt | localDateTime }}</dd>
+                  <dd class="font-mono text-[11px] vf-text-muted">{{ s.event.updatedAt }}</dd>
                 </div>
               </dl>
             </div>
 
-            <!-- Description Card -->
-            <div class="bento-card p-6 md:col-span-3 space-y-2">
-              <h2 class="text-sm font-bold uppercase tracking-wider text-muted">Description</h2>
-              <p class="whitespace-pre-line text-sm leading-relaxed">
+            <div class="vf-card p-6 md:col-span-3 space-y-2">
+              <h2 class="text-sm font-bold uppercase tracking-wider vf-text-muted">About This Event</h2>
+              <p class="whitespace-pre-line text-sm leading-relaxed vf-text-secondary">
                 {{ s.event.description || 'No description provided for this event.' }}
               </p>
             </div>

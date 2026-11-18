@@ -1,0 +1,138 @@
+.vf-compact-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background-color: rgba(15, 26, 48, 0.72);
+  border: 1px solid rgba(229, 229, 229, 0.14);
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+}
+
+.vf-compact-row:hover {
+  border-color: rgba(252, 163, 17, 0.45);
+  background-color: rgba(27, 44, 80, 0.76);
+  transform: translateY(-1px);
+}
+
+.compact-thumb-link {
+  display: block;
+  width: 112px;
+  height: 70px;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: var(--vf-surface-input);
+}
+
+@media (min-width: 640px) {
+  .compact-thumb-link {
+    width: 124px;
+    height: 76px;
+  }
+}
+
+.compact-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.compact-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--vf-white);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compact-availability {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--vf-orange);
+  white-space: nowrap;
+}
+
+.compact-availability.is-closed {
+  color: var(--vf-grey);
+}
+
+.vf-supporting-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  height: 100%;
+  transition: border-color 150ms ease, transform 150ms ease;
+}
+
+@media (min-width: 440px) {
+  .vf-supporting-card {
+    flex-direction: row;
+    align-items: stretch;
+  }
+}
+
+.vf-supporting-card:hover {
+  border-color: rgba(252, 163, 17, 0.42);
+  transform: translateY(-2px);
+}
+
+.supporting-media {
+  display: block;
+  width: 100%;
+  aspect-ratio: 10 / 7;
+  border-radius: 14px;
+  overflow: hidden;
+  background-color: var(--vf-surface-input);
+  flex-shrink: 0;
+}
+
+@media (min-width: 440px) {
+  .supporting-media {
+    width: 44%;
+    max-width: 196px;
+    aspect-ratio: 10 / 9;
+  }
+}
+
+.supporting-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.supporting-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--vf-white);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.card-title-link:hover {
+  color: var(--vf-orange);
+}
+
+.supporting-cta {
+  width: 100%;
+  padding: 9px 16px;
+  font-size: 0.875rem;
+}
+
+@media (min-width: 440px) {
+  .supporting-cta {
+    width: fit-content;
+  }
+}

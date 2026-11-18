@@ -1,51 +1,184 @@
 <a class="skip-link" href="#main">Skip to content</a>
 
 <div class="min-h-screen flex flex-col">
-  <mat-toolbar class="app-toolbar">
-    <div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-      <div class="flex items-center gap-3">
-        <a class="brand" routerLink="/events" aria-label="VenueFlow home">
-          <span class="brand-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </span>
-          <span>VenueFlow</span>
-        </a>
-        <span class="milestone-pill hidden sm:inline-flex">Milestone 2 · Publishing &amp; Reservations</span>
-      </div>
+  <header class="vf-header-shell">
+    <div class="vf-navbar mx-auto flex w-full max-w-7xl items-center justify-between gap-2 sm:gap-3">
+      <a class="brand shrink-0" routerLink="/events" aria-label="VenueFlow home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+            <path
+              d="M21 7.5a1.5 1.5 0 0 1-1.5 1.5A2.5 2.5 0 0 0 17 11.5a2.5 2.5 0 0 0 2.5 2.5A1.5 1.5 0 0 1 21 15.5v1A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5v-1A1.5 1.5 0 0 1 4.5 14 2.5 2.5 0 0 0 7 11.5 2.5 2.5 0 0 0 4.5 9 1.5 1.5 0 0 1 3 7.5v-1A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v1ZM9 8v2h1.5V8H9Zm0 3.5v2h1.5v-2H9Zm0 3.5v2h1.5v-2H9Z"
+            />
+          </svg>
+        </span>
+        <span>VenueFlow</span>
+      </a>
 
-      <nav class="flex items-center gap-2" aria-label="Primary navigation">
+      <nav class="vf-desktop-nav hidden md:flex items-center gap-2" aria-label="Primary navigation">
         <a
-          mat-button
+          class="vf-nav-link"
           routerLink="/events"
           routerLinkActive="active-nav"
           [routerLinkActiveOptions]="{ exact: true }"
         >
-          Events Catalog
+          Discover
         </a>
-        <a
-          mat-button
-          routerLink="/reservations"
-          routerLinkActive="active-nav"
-        >
-          Find Reservation
-        </a>
-        <a mat-flat-button routerLink="/events/new">+ Create Event</a>
-      </nav>
-    </div>
-  </mat-toolbar>
 
-  <main id="main" class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+        @if (auth.state() === 'authenticated') {
+          @if (auth.hasRole('CUSTOMER')) {
+            <a class="vf-nav-link" routerLink="/reservations" routerLinkActive="active-nav">
+              My reservations
+            </a>
+          }
+          @if (auth.hasRole('ADMIN')) {
+            <a class="vf-nav-link vf-nav-admin" routerLink="/events/new" routerLinkActive="active-nav">
+              Create event
+            </a>
+          }
+        }
+      </nav>
+
+      <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+        @if (auth.state() === 'loading') {
+          <output class="vf-auth-status">Checking session…</output>
+        } @else if (auth.state() === 'authenticated') {
+          @if (auth.user(); as user) {
+            <button
+              type="button"
+              class="vf-account-trigger hidden md:inline-flex"
+              [matMenuTriggerFor]="accountMenu"
+              aria-label="Account menu"
+            >
+              <span class="vf-avatar" aria-hidden="true">{{ userInitials(user) }}</span>
+              <span class="vf-account-name">
+                {{ user.name || user.username || 'Signed in' }}
+              </span>
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <path
+                  fill-rule="evenodd"
+                  d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+            </button>
+
+            <mat-menu #accountMenu="matMenu" xPosition="before">
+              <div class="vf-menu-header">
+                <p class="text-sm font-semibold text-white truncate">
+                  {{ user.name || user.username || 'Signed in' }}
+                </p>
+                @if (user.email) {
+                  <p class="text-xs vf-text-muted truncate">{{ user.email }}</p>
+                }
+                @if (user.roles.length > 0) {
+                  <div class="mt-2 flex flex-wrap gap-1.5">
+                    @for (role of user.roles; track role) {
+                      <span class="vf-role-pill">{{ role }}</span>
+                    }
+                  </div>
+                }
+              </div>
+
+              <button
+                mat-menu-item
+                type="button"
+                [disabled]="auth.signingOut()"
+                (click)="auth.logout()"
+              >
+                {{ auth.signingOut() ? 'Signing out…' : 'Sign out' }}
+              </button>
+            </mat-menu>
+          } @else {
+            <button type="button" class="vf-btn-primary vf-nav-cta" (click)="auth.login()">Sign in</button>
+          }
+        } @else {
+          @if (auth.state() === 'error') {
+            <output class="vf-auth-error hidden sm:inline">Session check failed</output>
+          }
+          <button type="button" class="vf-btn-primary vf-nav-cta" (click)="auth.login()">Sign in</button>
+        }
+
+        <button
+          type="button"
+          class="vf-mobile-menu-btn inline-flex md:hidden"
+          [matMenuTriggerFor]="mobileNavMenu"
+          aria-label="Open navigation menu"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+
+        <mat-menu #mobileNavMenu="matMenu" xPosition="before">
+          @if (auth.state() === 'authenticated') {
+            @if (auth.user(); as user) {
+              <div class="vf-menu-header">
+                <p class="text-sm font-semibold text-white truncate">
+                  {{ user.name || user.username || 'Signed in' }}
+                </p>
+                @if (user.email) {
+                  <p class="text-xs vf-text-muted truncate">{{ user.email }}</p>
+                }
+                @if (user.roles.length > 0) {
+                  <div class="mt-2 flex flex-wrap gap-1.5">
+                    @for (role of user.roles; track role) {
+                      <span class="vf-role-pill">{{ role }}</span>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          }
+
+          <a mat-menu-item routerLink="/events">Discover</a>
+          @if (auth.state() === 'authenticated') {
+            @if (auth.hasRole('CUSTOMER')) {
+              <a mat-menu-item routerLink="/reservations">My reservations</a>
+            }
+            @if (auth.hasRole('ADMIN')) {
+              <a mat-menu-item routerLink="/events/new">Create event</a>
+            }
+            <button
+              mat-menu-item
+              type="button"
+              [disabled]="auth.signingOut()"
+              (click)="auth.logout()"
+            >
+              {{ auth.signingOut() ? 'Signing out…' : 'Sign out' }}
+            </button>
+          } @else if (auth.state() !== 'loading') {
+            <button mat-menu-item type="button" (click)="auth.login()">Sign in</button>
+          }
+        </mat-menu>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+    @if (auth.sessionNotice(); as sessionNotice) {
+      <div role="alert" class="vf-banner-warning mb-5">{{ sessionNotice }}</div>
+    }
+    @if (auth.logoutError(); as logoutError) {
+      <div role="alert" class="vf-banner-error mb-5">{{ logoutError }}</div>
+    }
+    @if (auth.state() === 'error') {
+      <div role="alert" class="vf-banner-error mb-5 flex flex-wrap items-center justify-between gap-3">
+        <span>Unable to check your session.</span>
+        <button type="button" class="vf-btn-ghost text-xs" (click)="retrySession()">Retry</button>
+      </div>
+    }
+
     <router-outlet />
   </main>
 
   <footer class="app-footer">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs sm:px-6">
-      <span>VenueFlow — Event Booking &amp; Venue Management Foundation</span>
+    <div
+      class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs sm:px-6 lg:px-8"
+    >
+      <span class="vf-text-muted">VenueFlow — Curated live experiences &amp; seat reservations</span>
       <span class="tz-indicator">
         <span class="tz-dot" aria-hidden="true"></span>
-        Display TZ: <strong>{{ timeZone }}</strong> · API &amp; Oracle storage: <strong>UTC (ISO-8601)</strong>
+        <span>Display timezone: <strong>{{ timeZone }}</strong> · API storage: <strong>UTC (ISO-8601)</strong></span>
       </span>
     </div>
   </footer>
