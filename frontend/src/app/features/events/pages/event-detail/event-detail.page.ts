@@ -15,6 +15,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { AuthService } from '../../../../auth/auth.service';
 import { LocalDateTimePipe } from '../../../../shared/datetime/local-date-time.pipe';
 import { userTimeZone } from '../../../../shared/datetime/local-time';
 import { toApiProblem } from '../../../../shared/http/api-problem';
@@ -26,6 +27,7 @@ import { ReservationsApi } from '../../../reservations/api/reservations.api';
 import { EventsApi } from '../../api/events.api';
 import { EventStatusBadgeComponent } from '../../components/event-status-badge/event-status-badge.component';
 import { EventDto } from '../../models/event.model';
+import { FALLBACK_EVENT_IMAGE, resolveEventImage } from '../../utils/event-visual';
 
 type DetailState =
   | { kind: 'loading' }
@@ -54,12 +56,14 @@ export class EventDetailPage {
   private readonly reservationsApi = inject(ReservationsApi);
   private readonly snackBar = inject(MatSnackBar);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly auth = inject(AuthService);
 
   /** Bound from the route parameter (withComponentInputBinding). */
   readonly id = input.required<string>();
 
   protected readonly state = signal<DetailState>({ kind: 'loading' });
   protected readonly timeZone = userTimeZone();
+  protected readonly imageFailed = signal(false);
 
   /** Publishing state */
   protected readonly publishing = signal(false);
@@ -111,6 +115,13 @@ export class EventDetailPage {
     return new Date(event.startsAt).getTime() <= Date.now();
   }
 
+  protected canBook(event: EventDto): boolean {
+    return this.auth.hasRole('CUSTOMER')
+      && event.status === 'PUBLISHED'
+      && !this.isStarted(event)
+      && this.remainingCapacity(event) > 0;
+  }
+
   protected formatDuration(startsAt: string, endsAt: string): string {
     const diffMs = new Date(endsAt).getTime() - new Date(startsAt).getTime();
     if (Number.isNaN(diffMs) || diffMs <= 0) return '—';
@@ -118,6 +129,19 @@ export class EventDetailPage {
     const hours = Math.floor(totalMinutes / 60);
     const minutes = totalMinutes % 60;
     return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+  }
+
+  protected eventImageSrc(event: EventDto): string {
+    if (this.imageFailed()) return FALLBACK_EVENT_IMAGE;
+    return resolveEventImage(event, true).src;
+  }
+
+  protected eventImageAlt(event: EventDto): string {
+    return resolveEventImage(event, true).alt;
+  }
+
+  protected onImageError(): void {
+    this.imageFailed.set(true);
   }
 
   protected load(): void {
@@ -156,7 +180,9 @@ export class EventDetailPage {
   }
 
   publishEvent(event: EventDto): void {
-    if (this.publishing()) return;
+    if (!this.auth.hasRole('ADMIN') || event.status !== 'DRAFT' || this.isStarted(event) || this.publishing()) {
+      return;
+    }
     this.publishError.set(null);
     this.publishing.set(true);
 
@@ -182,7 +208,7 @@ export class EventDetailPage {
   }
 
   submitReservation(event: EventDto): void {
-    if (this.reserving()) return; // Prevents duplicate clicks; never automatically retries
+    if (!this.canBook(event) || this.reserving()) return; // Never automatically retries
     this.reservationError.set(null);
 
     if (this.reservationForm.invalid) {
@@ -244,6 +270,15 @@ export class EventDetailPage {
   }
 
   requestCancelConfirmation(): void {
+    const reservation = this.activeReservation();
+    const current = this.state();
+    if (!this.auth.hasRole('CUSTOMER')
+      || !reservation
+      || reservation.status !== 'CONFIRMED'
+      || current.kind !== 'loaded'
+      || this.isStarted(current.event)) {
+      return;
+    }
     this.cancelError.set(null);
     this.confirmingCancel.set(true);
   }
@@ -254,7 +289,11 @@ export class EventDetailPage {
 
   confirmCancelReservation(event: EventDto): void {
     const reservation = this.activeReservation();
-    if (!reservation || this.cancelling()) return;
+    if (!this.auth.hasRole('CUSTOMER')
+      || !reservation
+      || reservation.status !== 'CONFIRMED'
+      || this.isStarted(event)
+      || this.cancelling()) return;
 
     this.cancelError.set(null);
     this.cancelling.set(true);

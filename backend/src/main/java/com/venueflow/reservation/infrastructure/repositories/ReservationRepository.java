@@ -4,6 +4,8 @@ import com.venueflow.reservation.domain.entities.Reservation;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -37,6 +39,33 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
             group by r.event.id
             """)
     List<EventReservedQuantityView> sumConfirmedQuantitiesByEventIds(@Param("eventIds") Collection<Long> eventIds);
+
+    @EntityGraph(attributePaths = "event")
+    Optional<Reservation> findByReferenceAndOwnerIssuerAndOwnerSubject(
+            String reference,
+            String ownerIssuer,
+            String ownerSubject
+    );
+
+    @EntityGraph(attributePaths = "event")
+    Page<Reservation> findAllByOwnerIssuerAndOwnerSubject(
+            String ownerIssuer,
+            String ownerSubject,
+            Pageable pageable
+    );
+
+    @Query("""
+        select r.event.id
+        from Reservation r
+        where r.reference = :reference
+          and r.ownerIssuer = :ownerIssuer
+          and r.ownerSubject = :ownerSubject
+        """)
+    Optional<Long> findOwnedEventId(
+            @Param("reference") String reference,
+            @Param("ownerIssuer") String ownerIssuer,
+            @Param("ownerSubject") String ownerSubject
+    );
 
     interface EventReservedQuantityView {
         Long getEventId();

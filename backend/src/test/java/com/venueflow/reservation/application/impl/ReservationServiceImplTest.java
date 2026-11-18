@@ -10,6 +10,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.venueflow.configuration.CurrentUser;
+import com.venueflow.configuration.Identity;
 import com.venueflow.event.domain.entities.Event;
 import com.venueflow.event.infrastructure.repositories.EventRepository;
 import com.venueflow.reservation.application.dto.CreateReservationDto;
@@ -23,16 +25,25 @@ import com.venueflow.shared.error.ResourceConflictException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class ReservationServiceImplTest {
 
+    private static final Identity DEFAULT_USER = new Identity("https://issuer.example.com", "user-123");
+
     private final EventRepository eventRepository = mock(EventRepository.class);
     private final ReservationRepository reservationRepository = mock(ReservationRepository.class);
+    private final CurrentUser currentUser = mock(CurrentUser.class);
     private final ReservationServiceImpl service =
-            new ReservationServiceImpl(eventRepository, reservationRepository, new ReservationMapper());
+            new ReservationServiceImpl(eventRepository, reservationRepository, new ReservationMapper(), currentUser);
+
+    @BeforeEach
+    void setUp() {
+        when(currentUser.requireIdentity()).thenReturn(DEFAULT_USER);
+    }
 
     private static Event futurePublishedEvent(long id, int capacity) {
         Instant start = Instant.now().plus(7, ChronoUnit.DAYS);
@@ -108,14 +119,27 @@ class ReservationServiceImplTest {
     void cancellationLocksEventAndRepeatedCancellationIsIdempotent() {
         Event event = futurePublishedEvent(42L, 10);
         Reservation reservation = Reservation.createConfirmed(
-                event, "VF-23456789AB", "Alice", "alice@example.com", 3, Instant.now());
-        when(reservationRepository.findByReference("VF-23456789AB")).thenReturn(Optional.of(reservation));
+                event, "VF-23456789AB", "Alice", "alice@example.com", 3, Instant.now(),
+                DEFAULT_USER.issuer(), DEFAULT_USER.subject());
+        when(reservationRepository.findOwnedEventId("VF-23456789AB", DEFAULT_USER.issuer(), DEFAULT_USER.subject()))
+                .thenReturn(Optional.of(42L));
         when(eventRepository.findByIdForUpdate(42L)).thenReturn(Optional.of(event));
+        when(reservationRepository.findByReferenceAndOwnerIssuerAndOwnerSubject(
+                "VF-23456789AB", DEFAULT_USER.issuer(), DEFAULT_USER.subject()))
+                .thenReturn(Optional.of(reservation));
         when(reservationRepository.saveAndFlush(any(Reservation.class)))
                 .thenAnswer(inv -> inv.getArgument(0, Reservation.class));
 
+        InOrder order = inOrder(eventRepository, reservationRepository);
+
         // First cancel transitions CONFIRMED -> CANCELLED and persists
         ReservationSummaryDto first = service.cancel("vf-23456789ab");
+        order.verify(reservationRepository).findOwnedEventId("VF-23456789AB", DEFAULT_USER.issuer(), DEFAULT_USER.subject());
+        order.verify(eventRepository).findByIdForUpdate(42L);
+        order.verify(reservationRepository).findByReferenceAndOwnerIssuerAndOwnerSubject(
+                "VF-23456789AB", DEFAULT_USER.issuer(), DEFAULT_USER.subject());
+        order.verify(reservationRepository).saveAndFlush(reservation);
+
         assertThat(first.status()).isEqualTo(ReservationStatus.CANCELLED);
         assertThat(first.quantity()).isEqualTo(3);
 

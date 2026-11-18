@@ -1,28 +1,32 @@
-.bento-card {
-  background: #ffffff;
-  border: 1px solid var(--color-charcoal-blue-200);
-  border-radius: 16px;
-  box-shadow: 0 2px 6px rgba(16, 30, 35, 0.04);
+@use '@angular/material' as mat;
+
+.detail-media {
+  position: relative;
+  min-height: 220px;
+  background-color: var(--vf-surface-input);
 }
 
-.id-badge {
-  font-size: 0.75rem;
-  font-weight: 700;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: var(--color-charcoal-blue-800);
-  background: var(--color-charcoal-blue-100);
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--color-charcoal-blue-300);
+.detail-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.detail-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(11, 19, 37, 0.15), rgba(11, 19, 37, 0.45));
+  pointer-events: none;
 }
 
 .duration-chip {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  color: var(--color-tuscan-sun-800);
-  background: var(--color-tuscan-sun-100);
-  border: 1px solid var(--color-tuscan-sun-300);
-  padding: 3px 10px;
+  color: #ffd485;
+  background: rgba(252, 163, 17, 0.14);
+  border: 1px solid rgba(252, 163, 17, 0.35);
+  padding: 4px 10px;
   border-radius: 999px;
 }
 
@@ -32,52 +36,52 @@
   gap: 6px;
   padding: 6px 12px;
   border-radius: 10px;
-  background: var(--color-charcoal-blue-50);
-  border: 1px solid var(--color-charcoal-blue-200);
-  color: var(--color-charcoal-blue-900);
+  background-color: rgba(15, 26, 48, 0.75);
+  border: 1px solid var(--vf-border-subtle);
+  color: var(--vf-grey);
 }
 
 .availability-pill {
-  background: var(--color-verdigris-50);
-  border-color: var(--color-verdigris-300);
-  color: var(--color-verdigris-900);
+  background-color: rgba(252, 163, 17, 0.15);
+  border-color: rgba(252, 163, 17, 0.42);
+  color: var(--vf-orange);
 }
 
 .sold-out-pill {
-  background: var(--color-burnt-peach-50);
-  border-color: var(--color-burnt-peach-300);
-  color: var(--color-burnt-peach-800);
+  background-color: var(--vf-error-bg);
+  border-color: var(--vf-error-border);
+  color: var(--vf-error-text);
 }
 
 .capacity-snapshot-box {
-  background: var(--color-charcoal-blue-50);
-  border: 1px solid var(--color-charcoal-blue-200);
-  border-radius: 12px;
+  background-color: rgba(15, 26, 48, 0.8);
+  border: 1px solid var(--vf-border-subtle);
+  border-radius: 14px;
   padding: 12px 14px;
 }
 
 .capacity-meter {
   height: 8px;
   width: 100%;
-  background: var(--color-charcoal-blue-200);
+  background: rgba(229, 229, 229, 0.14);
   border-radius: 999px;
   overflow: hidden;
 }
 
 .capacity-meter-fill {
   height: 100%;
-  background: var(--color-verdigris-600);
+  background: var(--vf-orange);
   transition: width 200ms ease;
 }
 
 .capacity-meter-fill.meter-full {
-  background: var(--color-burnt-peach-500);
+  background: #f87171;
 }
 
 .refresh-link {
   border: 0;
   background: transparent;
-  color: var(--color-verdigris-700);
+  color: var(--vf-orange);
   font-weight: 600;
   font-size: 0.75rem;
   cursor: pointer;
@@ -90,26 +94,25 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--color-verdigris-700);
+  color: var(--vf-orange);
 }
 
 .publish-card {
-  border-color: var(--color-tuscan-sun-300);
-  background: linear-gradient(180deg, var(--color-tuscan-sun-50) 0%, #ffffff 100%);
+  border-color: rgba(252, 163, 17, 0.4);
 }
 
 .confirmation-box {
-  background: var(--color-verdigris-50);
-  border: 1px solid var(--color-verdigris-300);
-  border-radius: 14px;
-  padding: 16px;
+  background-color: rgba(15, 26, 48, 0.82);
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  border-radius: 16px;
+  padding: 18px;
 }
 
 .reference-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 1.25rem;
+  font-size: 1.3rem;
   font-weight: 800;
-  color: var(--color-charcoal-blue-950);
+  color: var(--vf-orange);
 }
 
 .res-status-pill {
@@ -117,38 +120,15 @@
   font-weight: 700;
   padding: 4px 12px;
   border-radius: 999px;
-  background: var(--color-verdigris-600);
-  color: #fff;
+  background: var(--vf-success-bg);
+  color: var(--vf-success-text);
+  border: 1px solid var(--vf-success-border);
 }
 
 .res-status-pill.res-cancelled {
-  background: var(--color-burnt-peach-100);
-  color: var(--color-burnt-peach-800);
-  border: 1px solid var(--color-burnt-peach-300);
-}
-
-.conflict-banner {
-  background: var(--color-burnt-peach-50);
-  border: 1px solid var(--color-burnt-peach-300);
-  color: var(--color-burnt-peach-900);
-  border-radius: 12px;
-  padding: 12px 14px;
-  font-size: 0.875rem;
-}
-
-.sold-out-banner,
-.closed-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: var(--color-sandy-brown-50);
-  border: 1px solid var(--color-sandy-brown-300);
-  color: var(--color-sandy-brown-900);
-  border-radius: 12px;
-  padding: 14px 16px;
-  font-size: 0.875rem;
+  background: var(--vf-error-bg);
+  color: var(--vf-error-text);
+  border-color: var(--vf-error-border);
 }
 
 .confirm-cancel-bar {
@@ -156,30 +136,26 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  background: var(--color-burnt-peach-50);
-  border: 1px solid var(--color-burnt-peach-300);
+  background: var(--vf-error-bg);
+  border: 1px solid var(--vf-error-border);
   padding: 6px 12px;
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
 .confirm-cancel-btn {
-  background: var(--color-burnt-peach-600) !important;
-  color: #fff !important;
-}
-
-.tz-badge {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--color-verdigris-800);
-  background: var(--color-verdigris-50);
-  border: 1px solid var(--color-verdigris-200);
-  padding: 2px 8px;
-  border-radius: 6px;
+  @include mat.button-overrides(
+    (
+      filled-container-color: #ef4444,
+      filled-label-text-color: #ffffff,
+      filled-state-layer-color: #ffffff,
+      filled-ripple-color: rgba(255, 255, 255, 0.2),
+    )
+  );
 }
 
 .schedule-box {
-  background: var(--color-charcoal-blue-50);
-  border: 1px solid var(--color-charcoal-blue-200);
+  background-color: rgba(15, 26, 48, 0.75);
+  border: 1px solid var(--vf-border-subtle);
   border-radius: 12px;
   padding: 14px;
 }
@@ -187,7 +163,7 @@
 dt {
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--color-charcoal-blue-600);
+  color: var(--vf-text-muted);
   margin-bottom: 4px;
 }
 
@@ -195,10 +171,6 @@ dd {
   margin: 0;
 }
 
-.text-muted {
-  color: var(--color-charcoal-blue-700);
-}
-
-.error {
-  color: var(--color-burnt-peach-600);
+.vf-error-text {
+  color: var(--vf-error-text);
 }

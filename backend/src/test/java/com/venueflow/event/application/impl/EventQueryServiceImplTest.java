@@ -7,10 +7,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.venueflow.configuration.ApplicationRole;
+import com.venueflow.configuration.CurrentUser;
 import com.venueflow.event.application.criteria.EventCriteria;
+import com.venueflow.event.application.dto.EventDto;
 import com.venueflow.event.application.mapper.EventMapper;
 import com.venueflow.event.domain.entities.Event;
+import com.venueflow.event.domain.enums.EventStatus;
 import com.venueflow.event.infrastructure.repositories.EventRepository;
+import com.venueflow.reservation.infrastructure.repositories.ReservationRepository;
 import com.venueflow.shared.error.EventNotFoundException;
 import com.venueflow.shared.error.InvalidRequestException;
 import java.time.Instant;
@@ -25,12 +30,20 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** Rules that live in the query service. Actual filtering is verified against Oracle in EventApiIT. */
 class EventQueryServiceImplTest {
 
     private final EventRepository repository = mock(EventRepository.class);
-    private final EventQueryServiceImpl service = new EventQueryServiceImpl(repository, new EventMapper());
+    private final ReservationRepository reservationRepository = mock(ReservationRepository.class);
+    private final CurrentUser currentUser = mock(CurrentUser.class);
+    private final EventQueryServiceImpl service = new EventQueryServiceImpl(
+            repository,
+            reservationRepository,
+            new EventMapper(),
+            currentUser
+    );
     private final EventCriteria noFilter = new EventCriteria(null, null, null);
 
     @BeforeEach
@@ -51,9 +64,66 @@ class EventQueryServiceImplTest {
     void foundEventIsMappedToDto() {
         Event event = Event.createDraft("Conf", null, "Hall", Instant.parse("2026-12-01T09:00:00Z"),
                 Instant.parse("2026-12-01T10:00:00Z"), 5);
+        event.publish(Instant.parse("2026-11-01T00:00:00Z"));
+        ReflectionTestUtils.setField(event, "id", 1L);
         when(repository.findById(1L)).thenReturn(Optional.of(event));
+        when(reservationRepository.sumConfirmedQuantityByEventId(1L)).thenReturn(2);
 
-        assertThat(service.getById(1L).title()).isEqualTo("Conf");
+        EventDto dto = service.getById(1L);
+
+        assertThat(dto.title()).isEqualTo("Conf");
+        assertThat(dto.reservedQuantity()).isEqualTo(2);
+        assertThat(dto.remainingCapacity()).isEqualTo(3);
+    }
+
+    @Test
+    void nonAdminCannotViewDraftEvent() {
+        Event event = Event.createDraft("Conf", null, "Hall", Instant.parse("2026-12-01T09:00:00Z"),
+                Instant.parse("2026-12-01T10:00:00Z"), 5);
+        ReflectionTestUtils.setField(event, "id", 1L);
+        when(repository.findById(1L)).thenReturn(Optional.of(event));
+        when(currentUser.hasRole(ApplicationRole.ADMIN)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.getById(1L))
+                .isInstanceOfSatisfying(EventNotFoundException.class, e -> assertThat(e.getEventId()).isEqualTo(1L));
+    }
+
+    @Test
+    void adminCanViewDraftEvent() {
+        Event event = Event.createDraft("Conf", null, "Hall", Instant.parse("2026-12-01T09:00:00Z"),
+                Instant.parse("2026-12-01T10:00:00Z"), 5);
+        ReflectionTestUtils.setField(event, "id", 1L);
+        when(repository.findById(1L)).thenReturn(Optional.of(event));
+        when(currentUser.hasRole(ApplicationRole.ADMIN)).thenReturn(true);
+
+        EventDto dto = service.getById(1L);
+
+        assertThat(dto.title()).isEqualTo("Conf");
+        assertThat(dto.status()).isEqualTo(EventStatus.DRAFT);
+    }
+
+    @Test
+    void searchMapsEventsAndAggregatesReservedQuantities() {
+        Event event = Event.createDraft("Conf", null, "Hall", Instant.parse("2026-12-01T09:00:00Z"),
+                Instant.parse("2026-12-01T10:00:00Z"), 10);
+        event.publish(Instant.parse("2026-11-01T00:00:00Z"));
+        ReflectionTestUtils.setField(event, "id", 1L);
+
+        when(repository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(event)));
+
+        ReservationRepository.EventReservedQuantityView view = mock(ReservationRepository.EventReservedQuantityView.class);
+        when(view.getEventId()).thenReturn(1L);
+        when(view.getReservedQuantity()).thenReturn(4L);
+        when(reservationRepository.sumConfirmedQuantitiesByEventIds(List.of(1L))).thenReturn(List.of(view));
+
+        Page<EventDto> result = service.search(noFilter, PageRequest.of(0, 20));
+
+        assertThat(result.getContent()).hasSize(1);
+        EventDto dto = result.getContent().get(0);
+        assertThat(dto.title()).isEqualTo("Conf");
+        assertThat(dto.reservedQuantity()).isEqualTo(4);
+        assertThat(dto.remainingCapacity()).isEqualTo(6);
     }
 
     @Test

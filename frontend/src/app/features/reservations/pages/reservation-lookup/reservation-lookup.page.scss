@@ -1,16 +1,11 @@
-.bento-card {
-  background: #ffffff;
-  border: 1px solid var(--color-charcoal-blue-200);
-  border-radius: 16px;
-  box-shadow: 0 2px 6px rgba(16, 30, 35, 0.04);
-}
+@use '@angular/material' as mat;
 
 .kicker {
   font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--color-verdigris-700);
+  color: var(--vf-orange);
 }
 
 .lookup-submit-btn {
@@ -21,7 +16,7 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 1.35rem;
   font-weight: 800;
-  color: var(--color-charcoal-blue-950);
+  color: var(--vf-orange);
 }
 
 .status-pill {
@@ -29,66 +24,43 @@
   font-weight: 700;
   padding: 4px 12px;
   border-radius: 999px;
-  background: var(--color-verdigris-600);
-  color: #fff;
+  background: var(--vf-success-bg);
+  color: var(--vf-success-text);
+  border: 1px solid var(--vf-success-border);
 }
 
 .status-pill.status-cancelled {
-  background: var(--color-burnt-peach-100);
-  color: var(--color-burnt-peach-800);
-  border: 1px solid var(--color-burnt-peach-300);
+  background: var(--vf-error-bg);
+  color: var(--vf-error-text);
+  border-color: var(--vf-error-border);
 }
 
 .info-box {
-  background: var(--color-charcoal-blue-50);
-  border: 1px solid var(--color-charcoal-blue-200);
+  background-color: rgba(15, 26, 48, 0.75);
+  border: 1px solid var(--vf-border-subtle);
   border-radius: 12px;
   padding: 14px;
 }
 
 .event-link {
-  color: var(--color-verdigris-700);
+  color: var(--vf-orange);
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .privacy-note {
-  font-size: 0.75rem;
-  color: var(--color-charcoal-blue-700);
-  background: var(--color-charcoal-blue-50);
-  border: 1px dashed var(--color-charcoal-blue-300);
+  font-size: 0.78rem;
+  color: var(--vf-grey);
+  background-color: rgba(15, 26, 48, 0.65);
+  border: 1px dashed var(--vf-border-strong);
   border-radius: 10px;
   padding: 10px 12px;
-}
-
-.conflict-banner {
-  background: var(--color-burnt-peach-50);
-  border: 1px solid var(--color-burnt-peach-300);
-  color: var(--color-burnt-peach-900);
-  border-radius: 12px;
-  padding: 12px 14px;
-  font-size: 0.875rem;
-}
-
-.confirm-cancel-bar {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  background: var(--color-burnt-peach-50);
-  border: 1px solid var(--color-burnt-peach-300);
-  padding: 6px 12px;
-  border-radius: 10px;
-}
-
-.confirm-cancel-btn {
-  background: var(--color-burnt-peach-600) !important;
-  color: #fff !important;
 }
 
 dt {
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--color-charcoal-blue-600);
+  color: var(--vf-text-muted);
   margin-bottom: 4px;
 }
 
@@ -96,10 +68,28 @@ dd {
   margin: 0;
 }
 
-.text-muted {
-  color: var(--color-charcoal-blue-700);
+.vf-error-text {
+  color: var(--vf-error-text);
 }
 
-.error {
-  color: var(--color-burnt-peach-600);
+.confirm-cancel-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  background: var(--vf-error-bg);
+  border: 1px solid var(--vf-error-border);
+  padding: 6px 12px;
+  border-radius: 12px;
+}
+
+.confirm-cancel-btn {
+  @include mat.button-overrides(
+    (
+      filled-container-color: #ef4444,
+      filled-label-text-color: #ffffff,
+      filled-state-layer-color: #ffffff,
+      filled-ripple-color: rgba(255, 255, 255, 0.2),
+    )
+  );
 }

@@ -39,7 +39,7 @@ services:
       VENUEFLOW_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?Set KEYCLOAK_CLIENT_SECRET}
     volumes:
       - keycloak_data:/opt/keycloak/data
-      - ./keycloak/realm:/opt/keycloak/data/import:ro
+      - ./keycloak:/opt/keycloak/data/import:ro
 
 volumes:
   oracle_data:

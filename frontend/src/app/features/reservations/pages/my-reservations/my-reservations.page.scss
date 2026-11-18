@@ -1,0 +1,95 @@
+@use '@angular/material' as mat;
+
+.kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--vf-orange);
+}
+
+.lookup-btn {
+  height: 56px;
+}
+
+.reference-link {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--vf-orange);
+  text-decoration: none;
+}
+
+.reference-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.event-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.event-title-link:hover {
+  color: var(--vf-orange);
+}
+
+.status-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--vf-success-bg);
+  color: var(--vf-success-text);
+  border: 1px solid var(--vf-success-border);
+}
+
+.status-pill.status-cancelled {
+  background: var(--vf-error-bg);
+  color: var(--vf-error-text);
+  border-color: var(--vf-error-border);
+}
+
+.schedule-strip {
+  background-color: rgba(15, 26, 48, 0.75);
+  border: 1px solid var(--vf-border-subtle);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.confirm-cancel-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  background: var(--vf-error-bg);
+  border: 1px solid var(--vf-error-border);
+  padding: 6px 12px;
+  border-radius: 12px;
+}
+
+.confirm-cancel-btn {
+  @include mat.button-overrides(
+    (
+      filled-container-color: #ef4444,
+      filled-label-text-color: #ffffff,
+      filled-state-layer-color: #ffffff,
+      filled-ripple-color: rgba(255, 255, 255, 0.2),
+    )
+  );
+}
+
+.paginator-bar {
+  border-radius: 16px;
+  padding: 2px 8px;
+}
+
+.vf-skeleton-item {
+  height: 112px;
+  border-radius: 16px;
+  border: 1px solid var(--vf-border-subtle);
+}
+
+.vf-error-text {
+  color: var(--vf-error-text);
+}

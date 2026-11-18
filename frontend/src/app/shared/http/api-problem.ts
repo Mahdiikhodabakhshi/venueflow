@@ -44,11 +44,39 @@ export function toApiProblem(error: unknown): ApiProblem {
     const code = body && typeof body.code === 'string' ? body.code : null;
     const remainingCapacity =
       body && typeof body.remainingCapacity === 'number' ? body.remainingCapacity : null;
-    const retryable = body && typeof body.retryable === 'boolean' ? body.retryable : false;
+    const retryable = error.status === 503 || Boolean(body && typeof body.retryable === 'boolean' && body.retryable);
+
+    let message: string;
+    switch (error.status) {
+      case 400:
+        message = detail ?? 'Check the highlighted fields and try again.';
+        break;
+      case 401:
+        message = 'Your session expired or sign in is required. Sign in before trying again.';
+        break;
+      case 403:
+        message = 'Your account does not have permission to perform this action.';
+        break;
+      case 404:
+        message = 'This item is unavailable or could not be found.';
+        break;
+      case 409:
+        message = code === 'INSUFFICIENT_CAPACITY' && remainingCapacity === 0
+          ? 'This event has sold out. Refresh the availability before deciding what to do next.'
+          : detail ?? 'The item changed while you were working. Refresh and review the latest state.';
+        break;
+      case 503:
+        message = 'The server is busy. Your request was not repeated; review the latest state before trying again.';
+        break;
+      default:
+        message = error.status >= 500
+          ? 'The server could not complete the request. Review the latest state before trying again.'
+          : detail ?? `The request failed (HTTP ${error.status}).`;
+    }
 
     return {
       status: error.status,
-      message: detail ?? `The request failed (HTTP ${error.status}).`,
+      message,
       code,
       remainingCapacity,
       retryable,

@@ -13,16 +13,17 @@ project for learning application infrastructure.
   (`SELECT ... FOR UPDATE WAIT 5`), inspect live capacity snapshots (`reservedQuantity`,
   `remainingCapacity`), look up reservations by public reference without exposing customer PII, and
   cancel reservations before the event starts.
+- **Milestone 3 — Authentication, authorization, ownership & My reservations**:
+  Spring Boot BFF using OAuth2 Authorization Code Flow with PKCE against Keycloak, HttpOnly session
+  cookies, CSRF protection, `CUSTOMER` and `ADMIN` role enforcement, OIDC `(owner_issuer, owner_subject)`
+  reservation ownership, paginated `GET /api/reservations` (**My reservations**), Angular functional
+  role guards with sanitized return URLs, and RP-Initiated Logout.
 
-Not in this milestone: authentication/ownership checks, request idempotency keys, temporary holds or
-payments, general event editing/cancellation, Redis, Kafka, Nginx, Kubernetes, Prometheus/Grafana,
-CI/CD, or automated browser E2E tests.
+Deferred to future milestones: request idempotency keys (`Idempotency-Key`), temporary seat holds or
+payments, general event editing/cancellation, Docker + Nginx production packaging, Redis, Kafka,
+Kubernetes, Prometheus/Grafana, and automated browser E2E tests.
 
-> **Local use only.** Authentication and reservation ownership checks are deferred to a later
-> milestone. Anyone with a reservation reference can view its summary or cancel it, and there is no
-> request idempotency token yet. Do not expose the backend or database beyond your own machine.
-
-Docs: [architecture](docs/architecture.md) · [milestone 1 notes](docs/milestone-1.md) · [milestone 2 concurrency & checklist](docs/milestone-2.md)
+Docs: [architecture](docs/architecture.md) · [milestone 1 notes](docs/milestone-1.md) · [milestone 2 concurrency & checklist](docs/milestone-2.md) · [milestone 3 auth & checklist](docs/milestone-3.md)
 
 ## Prerequisites and selected versions
 
@@ -32,13 +33,14 @@ Docs: [architecture](docs/architecture.md) · [milestone 1 notes](docs/milestone
 | Maven | via wrapper | `backend/mvnw` downloads Maven 3.9.11. Nothing to install. |
 | Node.js | 20.19+ (or 22.12+) | Required by Angular 20. |
 | npm | 10+ | Lockfile `frontend/package-lock.json` is committed. Use `npm ci`. |
-| Docker | Docker Desktop / Engine with Compose v2 | Runs Oracle; also used by backend integration tests (Testcontainers). |
+| Docker | Docker Desktop / Engine with Compose v2 | Runs Oracle & Keycloak; also used by backend integration tests (Testcontainers). |
 
 Main dependency versions (pinned in `pom.xml`, `package-lock.json`, `docker-compose.yml`):
 
-- Spring Boot 4.1.2 (Spring Framework 7, Hibernate 7, Jackson 3, Liquibase 5, Oracle JDBC `ojdbc11` as managed by Boot)
+- Spring Boot 4.1.2 (Spring Framework 7, Spring Security 7, Hibernate 7, Jackson 3, Liquibase 5, Oracle JDBC `ojdbc11`)
 - Angular 20.3 (LTS), Angular Material 20.2, Tailwind CSS 4.3, TypeScript 5.9
 - Oracle Database Free 23ai via `gvenzl/oracle-free:23.9-slim-faststart`
+- Keycloak 26.8.2 via `quay.io/keycloak/keycloak:26.8.2`
 
 **Architecture of the Oracle image.** The tag is a multi-arch manifest (`linux/amd64` and
 `linux/arm64`), so Docker pulls the native variant on Intel and Apple Silicon Macs. Check what your
@@ -46,13 +48,13 @@ Docker engine reports with `docker info --format '{{.Architecture}}'`.
 
 ## Quick start
 
-All commands assume the repository root. Examples use macOS/Linux shell; Windows notes are below.
+All commands assume the repository root. Examples use macOS/Linux shell; Windows PowerShell notes are included below.
 
 ### 1. Environment configuration
 
 ```bash
 cp infra/.env.example infra/.env
-# edit infra/.env and choose your own passwords (the file is git-ignored)
+# edit infra/.env and choose your own passwords/secrets (the file is git-ignored)
 ```
 
 `infra/.env` contains:
@@ -62,40 +64,33 @@ cp infra/.env.example infra/.env
 | `ORACLE_PASSWORD` | SYS/SYSTEM password, used only inside the Oracle container |
 | `APP_USER`, `APP_USER_PASSWORD` | Dedicated application schema user (the app never uses SYS/SYSTEM) |
 | `ORACLE_PORT`, `ORACLE_PDB` | Published host port (default 1521) and service name (`FREEPDB1`) |
+| `KEYCLOAK_PORT`, `KEYCLOAK_ADMIN_USERNAME`, `KEYCLOAK_ADMIN_PASSWORD` | Local Keycloak port (default `8180`) and bootstrap admin credentials |
+| `KEYCLOAK_ISSUER_URI`, `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET` | OIDC BFF issuer URI and confidential client credentials |
+| `SESSION_COOKIE_SECURE` | Set to `false` only for local HTTP development; defaults to `true` for HTTPS deployments |
 
-**Who reads it.** Docker Compose reads `infra/.env` itself. It does **not** pass variables to the
-Spring Boot process you start in your terminal; export them into that shell first:
+**Who reads it.** Docker Compose reads `infra/.env` itself. Under the default `local` Spring profile,
+`backend/src/main/resources/application-local.yml` optionally imports `infra/.env` and sets
+`SESSION_COOKIE_SECURE` to `false` by default; non-local profiles do not import `.env` and keep
+`SESSION_COOKIE_SECURE=true` unless overridden.
 
-```bash
-# macOS / Linux (bash, zsh)
-set -a; source infra/.env; set +a
-```
-
-```powershell
-# Windows PowerShell
-Get-Content infra/.env | Where-Object { $_ -match '^\s*[^#]\S*=' } | ForEach-Object {
-  $k, $v = $_ -split '=', 2; Set-Item "Env:$k" $v }
-```
-
-### 2. Start Oracle
+### 2. Start Oracle and Keycloak
 
 ```bash
 cd infra
 docker compose up -d
-docker compose ps          # wait until the oracle service reports "healthy"
+docker compose ps          # wait until oracle reports "healthy" and keycloak is up
 ```
 
-### 3. Run the backend (applies Liquibase migrations `001` and `002`)
+### 3. Run the backend (applies Liquibase migrations `001`–`003`)
 
 ```bash
 cd backend
-set -a; source ../infra/.env; set +a     # if not already exported in this shell
 ./mvnw spring-boot:run
 ```
 
-Liquibase applies `001-create-events-table.xml` and `002-create-reservations-table.xml` on startup
-(upgrading an existing Milestone 1 database volume in place without losing events), and Hibernate
-validates all JPA mappings (`ddl-auto=validate`).
+Liquibase applies `001-create-events-table.xml`, `002-create-reservations-table.xml`, and
+`003-add-reservation-ownership.xml` on startup (upgrading existing volumes in place without losing
+existing events or legacy reservations), and Hibernate validates all JPA mappings (`ddl-auto=validate`).
 
 ### 4. Run the frontend
 
@@ -105,72 +100,80 @@ npm ci
 npm start
 ```
 
-Open <http://localhost:4200>. The dev server proxies `/api` to `http://localhost:8080`
-(`frontend/proxy.conf.json`).
+Open <http://localhost:4200>. The dev server proxies `/api`, `/oauth2`, and `/login` to
+`http://localhost:8080` (`frontend/proxy.conf.json`).
+
+### Keycloak realm setup & live volume notes
+
+- `infra/docker-compose.yml` mounts `./keycloak:/opt/keycloak/data/import:ro` so Keycloak imports
+  `infra/keycloak/venueflow-realm.json` when initializing an empty `venueflow_keycloak_data` volume.
+- `venueflow-realm.json` configures the `venueflow-bff` client with `${VENUEFLOW_CLIENT_SECRET}`, PKCE
+  (`S256`), valid redirect URI `http://localhost:8080/login/oauth2/code/keycloak`, valid post-logout
+  redirect URI `http://localhost:4200/`, and the `application_roles` realm-role protocol mapper
+  (including `CUSTOMER` and `ADMIN` roles). Self-registration is enabled (`registrationAllowed: true`)
+  and new users receive `CUSTOMER` via `default-roles-venueflow`.
+- **Existing Keycloak volume:** Editing `infra/keycloak/venueflow-realm.json` does **not** update an
+  already-initialized `venueflow_keycloak_data` volume. On an existing Keycloak volume, verify in the
+  Keycloak Admin Console (<http://localhost:8180>) under Clients → `venueflow-bff`:
+  1. **Client authentication** is enabled with a secret matching `KEYCLOAK_CLIENT_SECRET` in `infra/.env`.
+  2. **Valid redirect URIs** contains `http://localhost:8080/login/oauth2/code/keycloak`.
+  3. **Valid post logout redirect URIs** contains `http://localhost:4200/` (exact trailing slash).
+  4. **PKCE Code Challenge Method** is `S256` (Advanced settings).
+  5. **Client scopes → `venueflow-bff-dedicated` → Mappers** includes a Realm Role mapper writing
+     claim `application_roles` (multivalued String) to ID token, access token, and userinfo.
+
+### Sign out flow
+
+VenueFlow signs out in two stages: the CSRF-protected `POST /api/auth/logout` invalidates the
+Spring session and clears its `JSESSIONID` cookie, then Spring Security starts Keycloak's
+RP-Initiated Logout (`end_session_endpoint`). Angular submits this via a hidden HTML form with the
+CSRF token so the browser follows Keycloak's redirect cleanly.
 
 ### Application URLs
 
 | What | URL |
 | --- | --- |
-| UI (Events Catalog) | <http://localhost:4200/events> |
-| UI (Find Reservation) | <http://localhost:4200/reservations> |
-| API | <http://localhost:8080/api/events> |
+| UI (Discover / Events Catalog) | <http://localhost:4200/events> |
+| UI (Create Event — `ADMIN`) | <http://localhost:4200/events/new> |
+| UI (My Reservations — `CUSTOMER`) | <http://localhost:4200/reservations> |
+| UI (Reservation Summary — `CUSTOMER` owner) | <http://localhost:4200/reservations/{reference}> |
+| API (Events) | <http://localhost:8080/api/events> |
+| API (My Reservations) | <http://localhost:8080/api/reservations> |
+| API (Session & CSRF) | <http://localhost:8080/api/auth/me>, <http://localhost:8080/api/auth/csrf> |
 | Oracle | `localhost:1521`, service `FREEPDB1`, user `APP_USER` |
+| Keycloak | <http://localhost:8180/realms/venueflow> |
 
-## API examples (Milestones 1 & 2)
+## API summary (Milestones 1–3)
 
-Timestamps are ISO-8601 with an explicit offset; responses are always UTC (`Z`).
+Timestamps are ISO-8601 with an explicit offset; responses are always UTC (`Z`). State-changing
+requests require an authenticated session and a valid CSRF token (`X-CSRF-TOKEN` header from
+`GET /api/auth/csrf`).
 
-```bash
-# 1. Create a future event (201 + Location header, status is always DRAFT)
-curl -i -X POST http://localhost:8080/api/events -H 'Content-Type: application/json' -d '{
-  "title": "Architecture Summit", "description": "Doors at 9", "venueName": "Main Hall",
-  "startsAt": "2027-06-01T09:00:00Z", "endsAt": "2027-06-01T17:00:00Z", "capacity": 50 }'
-
-# 2. Publish the DRAFT event (200 OK; 409 if not DRAFT or if startsAt is in the past)
-curl -i -X POST http://localhost:8080/api/events/1/publish
-
-# 3. Reserve seats on a PUBLISHED future event (201 + Location: /api/reservations/{reference})
-curl -i -X POST http://localhost:8080/api/events/1/reservations -H 'Content-Type: application/json' -d '{
-  "customerName": "Alice Rivera", "customerEmail": "alice@example.com", "quantity": 3 }'
-
-# 4. Get event details including reservedQuantity and remainingCapacity snapshot
-curl http://localhost:8080/api/events/1
-
-# 5. Look up reservation summary by reference (omits customerName and customerEmail)
-curl http://localhost:8080/api/reservations/VF-ABCDEFGH23
-
-# 6. Cancel reservation before event starts (idempotent; restores capacity)
-curl -i -X POST http://localhost:8080/api/reservations/VF-ABCDEFGH23/cancel
-
-# 7. List events with pagination and optional status / [startsFrom, startsBefore) filters
-curl 'http://localhost:8080/api/events?status=PUBLISHED&startsFrom=2027-01-01T00:00:00Z&startsBefore=2028-01-01T00:00:00Z&page=0&size=10&sort=startsAt,asc'
-```
+| Method & Path | Access | Notes |
+| --- | --- | --- |
+| `GET /api/events` | Public | Anonymous/`CUSTOMER` receive `PUBLISHED` events only; `ADMIN` can query all statuses |
+| `GET /api/events/{id}` | Public | Non-`ADMIN` receive `404` for non-`PUBLISHED` events |
+| `POST /api/events` | `ADMIN` | Creates `DRAFT` event (`201` + `Location`) |
+| `POST /api/events/{id}/publish` | `ADMIN` | Publishes future `DRAFT` event (`200`) |
+| `POST /api/events/{eventId}/reservations` | `CUSTOMER` | Reserves seats under Oracle `FOR UPDATE WAIT 5` lock; owner set from OIDC `(issuer, subject)` |
+| `GET /api/reservations` | `CUSTOMER` | Paginated summary of the authenticated owner's reservations (`ownerIssuer` + `ownerSubject`) |
+| `GET /api/reservations/{reference}` | `CUSTOMER` (owner) | Returns summary without PII; returns `404` for unowned or legacy rows |
+| `POST /api/reservations/{reference}/cancel` | `CUSTOMER` (owner) | Idempotent pre-start cancellation; returns `404` for unowned or legacy rows |
+| `GET /api/auth/me` | Authenticated | Minimal user identity & roles with `Cache-Control: no-store` (`401` JSON if anonymous) |
+| `GET /api/auth/csrf` | Public | CSRF token metadata with `Cache-Control: no-store` |
+| `POST /api/auth/logout` | Authenticated | Invalidates local session, clears cookie, redirects to Keycloak logout |
 
 ### Error responses (`application/problem+json`)
 
-- `400 Bad Request`: invalid fields, filters, or query parameters (`errors` map with per-field details).
-- `404 Not Found`: missing event (`eventId`) or missing reservation (`reference`).
+- `400 Bad Request`: invalid fields, filters, sort properties, or query parameters (`errors` map).
+- `401 Unauthorized`: unauthenticated request to a protected `/api/**` endpoint (JSON, never HTML redirect).
+- `403 Forbidden`: missing required role (`CUSTOMER`/`ADMIN`) or missing/invalid CSRF token.
+- `404 Not Found`: missing/draft event (for non-`ADMIN`) or missing/unowned/legacy reservation.
 - `409 Conflict`: invalid state transition (`INVALID_EVENT_STATE`, `EVENT_IN_PAST`), closed booking
   (`EVENT_NOT_PUBLISHED`, `EVENT_ALREADY_STARTED`), or insufficient seats (`INSUFFICIENT_CAPACITY`
   with `remainingCapacity`).
 - `503 Service Unavailable` (`Retry-After: 1`): bounded pessimistic lock timeout (`lock.timeout = 5000ms`)
   under heavy concurrent contention on the same event.
-
-## Local manual demo walkthrough
-
-1. Start Oracle (`cd infra && docker compose up -d`), the backend (`cd backend && ./mvnw spring-boot:run`),
-   and the frontend (`cd frontend && npm start`).
-2. In the browser at <http://localhost:4200/events/new>, create a future event with `capacity = 5`.
-3. On the Event Detail page (`/events/{id}`), click **Publish Event** to transition it from `DRAFT`
-   to `PUBLISHED`.
-4. Fill in the **Reserve Your Places** form (`quantity = 3`) and click **Confirm Reservation**.
-   Verify the confirmation card displays the `VF-...` reference code and the capacity bar updates to
-   `2 of 5 seats remaining (3 confirmed)`.
-5. Click **Open Reservation Summary** (or navigate to `/reservations`) and look up the `VF-...`
-   reference. Verify personal customer details are omitted from the public summary.
-6. Click **Cancel Reservation** and confirm. Verify the reservation status becomes `CANCELLED` and
-   the event's remaining capacity returns to `5 of 5 seats remaining`.
 
 ## Tests
 
@@ -180,9 +183,6 @@ cd backend && ./mvnw test
 
 # Backend: all tests including Oracle integration & concurrency tests (*IT)
 cd backend && ./mvnw verify
-
-# Run only the Milestone 2 Oracle concurrency & reservation lifecycle integration test
-cd backend && ./mvnw verify -Dit.test=ReservationConcurrencyIT
 
 # Frontend: unit tests (Karma + ChromeHeadless) and production build
 cd frontend && npm test -- --watch=false --browsers=ChromeHeadless

@@ -1,18 +1,18 @@
 <section class="mx-auto max-w-3xl space-y-6" aria-labelledby="lookup-heading">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <a mat-button routerLink="/events">← Back to Events Catalog</a>
+    <a class="vf-btn-ghost text-sm" routerLink="/reservations">← Back to My reservations</a>
+    <span class="vf-tz-chip">Display TZ: {{ timeZone }}</span>
   </div>
 
   <!-- Search Header Card -->
-  <div class="bento-card p-6 sm:p-8 space-y-4">
+  <div class="vf-panel p-6 sm:p-8 space-y-5">
     <div>
-      <span class="kicker">Reservation Lookup &amp; Management</span>
-      <h1 id="lookup-heading" class="text-2xl font-bold tracking-tight mt-1">
-        Find Your Reservation
+      <span class="kicker">Reservation Summary</span>
+      <h1 id="lookup-heading" class="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+        Reservation Details
       </h1>
-      <p class="mt-1 text-sm text-muted">
-        Enter your reservation reference code (for example <code>VF-ABCDEFGH23</code>) to view its
-        status or cancel your seats before the event starts.
+      <p class="mt-1.5 text-sm vf-text-muted">
+        Enter a reservation reference belonging to your account (for example <code>VF-ABCDEFGH23</code>) to inspect its status and schedule.
       </p>
     </div>
 
@@ -32,16 +32,15 @@
           autocomplete="off"
           required
         />
-        <mat-hint>Public summary omits personal customer contact details</mat-hint>
+        <mat-hint>Only reservations owned by your signed-in account can be opened</mat-hint>
         @if (lookupForm.controls.reference.hasError('required')) {
           <mat-error>Enter a reservation reference code.</mat-error>
         }
       </mat-form-field>
 
       <button
-        mat-flat-button
         type="submit"
-        class="lookup-submit-btn"
+        class="vf-btn-primary lookup-submit-btn"
         [disabled]="state().kind === 'loading'"
       >
         Look Up Reservation
@@ -52,21 +51,20 @@
   <!-- Result States -->
   @switch (state().kind) {
     @case ('loading') {
-      <div class="bento-card overflow-hidden">
+      <div class="vf-panel overflow-hidden">
         <mat-progress-bar mode="indeterminate" aria-label="Loading reservation"></mat-progress-bar>
         <div class="p-8 text-center">
-          <p class="font-semibold">Looking up reservation…</p>
+          <p class="font-semibold text-white">Looking up reservation…</p>
         </div>
       </div>
     }
     @case ('not-found') {
       @if (state(); as s) {
         @if (s.kind === 'not-found') {
-          <div class="bento-card p-8 text-center space-y-2" role="status">
-            <h2 class="text-lg font-bold">Reservation not found</h2>
-            <p class="text-sm text-muted">
-              No reservation with reference <code>{{ s.reference }}</code> was found. Check the code
-              and try again.
+          <div class="vf-panel p-8 text-center space-y-2" role="status">
+            <h2 class="text-lg font-bold text-white">Reservation not found</h2>
+            <p class="text-sm vf-text-muted">
+              No reservation with reference <code>{{ s.reference }}</code> was found for your account.
             </p>
           </div>
         }
@@ -75,9 +73,9 @@
     @case ('error') {
       @if (state(); as s) {
         @if (s.kind === 'error') {
-          <div class="bento-card p-8 text-center space-y-3" role="alert">
-            <h2 class="text-lg font-bold">Could not load reservation</h2>
-            <p class="text-sm error">{{ s.message }}</p>
+          <div class="vf-panel p-8 text-center space-y-3" role="alert">
+            <h2 class="text-lg font-bold text-white">Could not load reservation</h2>
+            <p class="text-sm vf-error-text">{{ s.message }}</p>
           </div>
         }
       }
@@ -85,14 +83,14 @@
     @case ('loaded') {
       @if (state(); as s) {
         @if (s.kind === 'loaded') {
-          <div class="bento-card p-6 sm:p-8 space-y-5" role="region" aria-label="Reservation summary">
+          <div class="vf-panel p-6 sm:p-8 space-y-5" role="region" aria-label="Reservation summary">
             @if (cancelling()) {
               <mat-progress-bar mode="indeterminate" aria-label="Cancelling reservation"></mat-progress-bar>
             }
 
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-4 border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4">
               <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-muted">Reference</p>
+                <p class="text-xs font-semibold uppercase tracking-wider vf-text-muted">Reference</p>
                 <p class="reference-code mt-0.5">{{ s.reservation.reference }}</p>
               </div>
               <span
@@ -111,13 +109,13 @@
                     {{ s.reservation.eventTitle }} →
                   </a>
                 </dd>
-                <dd class="mt-1 text-xs text-muted">Venue: {{ s.reservation.venueName }}</dd>
+                <dd class="mt-1 text-xs vf-text-muted">Venue: {{ s.reservation.venueName }}</dd>
               </div>
 
               <div class="info-box">
                 <dt>Reserved Seats</dt>
-                <dd class="text-base font-bold">{{ s.reservation.quantity }} seat(s)</dd>
-                <dd class="mt-1 text-xs text-muted">
+                <dd class="text-base font-bold text-white">{{ s.reservation.quantity }} seat(s)</dd>
+                <dd class="mt-1 text-xs vf-text-muted">
                   @if (s.reservation.status === 'CONFIRMED') {
                     Confirmed seats held for this event
                   } @else {
@@ -128,39 +126,35 @@
 
               <div class="info-box">
                 <dt>Event Starts ({{ timeZone }})</dt>
-                <dd class="font-semibold">{{ s.reservation.eventStartsAt | localDateTime: 'long' }}</dd>
-                <dd class="mt-1 font-mono text-[11px] text-muted">UTC: {{ s.reservation.eventStartsAt }}</dd>
+                <dd class="font-semibold text-white">{{ s.reservation.eventStartsAt | localDateTime: 'long' }}</dd>
+                <dd class="mt-1 font-mono text-[11px] vf-text-muted">UTC: {{ s.reservation.eventStartsAt }}</dd>
               </div>
 
               <div class="info-box">
                 <dt>Last Updated</dt>
-                <dd class="font-semibold">{{ s.reservation.updatedAt | localDateTime }}</dd>
-                <dd class="mt-1 font-mono text-[11px] text-muted">UTC: {{ s.reservation.updatedAt }}</dd>
+                <dd class="font-semibold text-white">{{ s.reservation.updatedAt | localDateTime }}</dd>
+                <dd class="mt-1 font-mono text-[11px] vf-text-muted">UTC: {{ s.reservation.updatedAt }}</dd>
               </div>
             </div>
 
-            <p class="privacy-note">
-              For privacy on unauthenticated endpoints, customer name and email are omitted from
-              public reservation lookups.
-            </p>
-
             @if (cancelError(); as cErr) {
-              <div class="conflict-banner" role="alert">
-                <strong>Could not cancel reservation:</strong> {{ cErr }}
+              <div class="vf-banner-error" role="alert">
+                <strong>Cancellation failed:</strong> {{ cErr }}
               </div>
             }
 
+            <p class="privacy-note">
+              Access to this summary and cancellation is protected by your authenticated account ownership.
+              Personal customer contact details are omitted from summary responses.
+            </p>
+
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-              <a mat-stroked-button [routerLink]="['/events', s.reservation.eventId]">
-                View Event #{{ s.reservation.eventId }}
+              <a class="vf-btn-ghost" [routerLink]="['/events', s.reservation.eventId]">
+                View Event Details
               </a>
 
-              @if (s.reservation.status === 'CONFIRMED') {
-                @if (isEventStarted(s.reservation)) {
-                  <span class="text-xs font-semibold error">
-                    Cancellation is closed because the event has already started.
-                  </span>
-                } @else if (!confirmingCancel()) {
+              @if (canCancel(s.reservation)) {
+                @if (!confirmingCancel()) {
                   <button
                     mat-stroked-button
                     type="button"
@@ -171,15 +165,15 @@
                   </button>
                 } @else {
                   <div class="confirm-cancel-bar" role="group" aria-label="Confirm cancellation">
-                    <span class="text-xs font-semibold">
-                      Cancel <code>{{ s.reservation.reference }}</code> and release {{ s.reservation.quantity }} seat(s)?
+                    <span class="text-xs font-semibold text-white">
+                      Release {{ s.reservation.quantity }} seat(s) and cancel <code>{{ s.reservation.reference }}</code>?
                     </span>
                     <button
                       mat-flat-button
                       type="button"
                       class="confirm-cancel-btn"
                       [disabled]="cancelling()"
-                      (click)="confirmCancel(s.reservation)"
+                      (click)="confirmCancelReservation(s.reservation)"
                     >
                       {{ cancelling() ? 'Cancelling…' : 'Yes, Cancel Reservation' }}
                     </button>
@@ -193,9 +187,13 @@
                     </button>
                   </div>
                 }
-              } @else {
-                <span class="text-xs font-semibold text-muted">
+              } @else if (s.reservation.status !== 'CONFIRMED') {
+                <span class="text-xs font-semibold vf-text-muted">
                   This reservation has been cancelled and cannot be re-confirmed.
+                </span>
+              } @else {
+                <span class="text-xs font-semibold vf-text-muted">
+                  This event has already started; cancellation is closed.
                 </span>
               }
             </div>

@@ -1,5 +1,6 @@
 package com.venueflow.reservation.application.impl;
 
+import com.venueflow.configuration.CurrentUser;
 import com.venueflow.event.domain.entities.Event;
 import com.venueflow.event.infrastructure.repositories.EventRepository;
 import com.venueflow.reservation.application.ReservationService;
@@ -12,11 +13,12 @@ import com.venueflow.reservation.infrastructure.repositories.ReservationReposito
 import com.venueflow.shared.error.EventNotFoundException;
 import com.venueflow.shared.error.ReservationNotFoundException;
 import com.venueflow.shared.error.ResourceConflictException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Locale;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Enforces the capacity invariant using pessimistic locking on the parent {@link Event} row.
@@ -38,19 +40,25 @@ public class ReservationServiceImpl implements ReservationService {
     private final EventRepository eventRepository;
     private final ReservationRepository reservationRepository;
     private final ReservationMapper reservationMapper;
+    private final CurrentUser currentUser;
 
     public ReservationServiceImpl(
             EventRepository eventRepository,
             ReservationRepository reservationRepository,
-            ReservationMapper reservationMapper) {
+            ReservationMapper reservationMapper,
+            CurrentUser currentUser
+    ) {
         this.eventRepository = eventRepository;
         this.reservationRepository = reservationRepository;
         this.reservationMapper = reservationMapper;
+        this.currentUser = currentUser;
     }
 
     @Override
     @Transactional
     public ReservationDto create(Long eventId, CreateReservationDto request) {
+        var owner = currentUser.requireIdentity();
+
         // Step 1: Lock the parent Event row first (SELECT ... FOR UPDATE WAIT 5).
         Event event = eventRepository.findByIdForUpdate(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
@@ -65,11 +73,17 @@ public class ReservationServiceImpl implements ReservationService {
                 request.customerName(),
                 request.customerEmail(),
                 request.quantity(),
-                now);
+                now,
+                owner.issuer(),
+                owner.subject()
+        );
 
         // Step 3: While holding the Event lock, calculate confirmed seats and remaining capacity.
         int confirmedQuantity = reservationRepository.sumConfirmedQuantityByEventId(event.getId());
-        int remainingCapacity = Math.max(0, event.getCapacity() - confirmedQuantity);
+        int remainingCapacity = Math.max(
+                0,
+                event.getCapacity() - confirmedQuantity
+        );
 
         if (request.quantity() > remainingCapacity) {
             throw new ResourceConflictException(
@@ -77,8 +91,9 @@ public class ReservationServiceImpl implements ReservationService {
                     remainingCapacity == 0
                             ? "This event is sold out (0 seats remaining)."
                             : "Requested " + request.quantity() + " seat(s), but only "
-                                    + remainingCapacity + " seat(s) remain available.",
-                    remainingCapacity);
+                            + remainingCapacity + " seat(s) remain available.",
+                    remainingCapacity
+            );
         }
 
         // Step 4: Persist the CONFIRMED reservation inside the same transaction before releasing lock.
@@ -89,19 +104,41 @@ public class ReservationServiceImpl implements ReservationService {
     @Override
     @Transactional
     public ReservationSummaryDto cancel(String reference) {
+        var owner = currentUser.requireIdentity();
         String normalized = normalizeReference(reference);
-        Reservation reservation = reservationRepository.findByReference(normalized)
-                .orElseThrow(() -> new ReservationNotFoundException(reference));
 
-        // Follow the same lock order: lock the parent Event row before mutating reservation status.
-        Long eventId = reservation.getEvent().getId();
+        // Scalar lookup: does not load the reservation into JPA's context.
+        Long eventId = reservationRepository.findOwnedEventId(
+                        normalized,
+                        owner.issuer(),
+                        owner.subject()
+                )
+                .orElseThrow(
+                        () -> new ReservationNotFoundException(reference)
+                );
+
+        // Serialize capacity-changing operations on the parent event.
         eventRepository.findByIdForUpdate(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
 
+        // Load reservation state AFTER acquiring the event lock.
+        Reservation reservation = reservationRepository
+                .findByReferenceAndOwnerIssuerAndOwnerSubject(
+                        normalized,
+                        owner.issuer(),
+                        owner.subject()
+                )
+                .orElseThrow(
+                        () -> new ReservationNotFoundException(reference)
+                );
+
         boolean changed = reservation.cancel(Instant.now());
+
         if (changed) {
-            reservation = reservationRepository.saveAndFlush(reservation);
+            reservation =
+                    reservationRepository.saveAndFlush(reservation);
         }
+
         return reservationMapper.toSummaryDto(reservation);
     }
 

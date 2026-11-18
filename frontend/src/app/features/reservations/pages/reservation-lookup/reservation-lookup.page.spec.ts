@@ -38,7 +38,7 @@ describe('ReservationLookupPage', () => {
 
   afterEach(() => http.verify());
 
-  it('looks up a reservation by reference and cancels it after confirmation', () => {
+  it('looks up an owner-protected reservation summary and supports cancellation with confirmation', () => {
     page.lookupForm.controls.reference.setValue('vf-lookup1234');
     page.submitLookup();
 
@@ -51,10 +51,14 @@ describe('ReservationLookupPage', () => {
     expect(text).toContain('VF-LOOKUP1234');
     expect(text).toContain('Cloud Native Workshop');
     expect(text).toContain('CONFIRMED');
+    expect(text).toContain('protected by your authenticated account ownership');
+    expect(text).toContain('Cancel Reservation');
 
     page.requestCancelConfirmation();
-    page.confirmCancel(summary);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Yes, Cancel Reservation');
 
+    page.confirmCancelReservation(summary);
     const cancelReq = http.expectOne('/api/reservations/VF-LOOKUP1234/cancel');
     expect(cancelReq.request.method).toBe('POST');
     cancelReq.flush({ ...summary, status: 'CANCELLED' });
@@ -62,9 +66,10 @@ describe('ReservationLookupPage', () => {
 
     text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('CANCELLED');
+    expect(text).not.toContain('Cancel Reservation');
   });
 
-  it('renders not-found state when reference returns 404', () => {
+  it('renders not-found state when reference returns 404 (including non-owned reservations)', () => {
     page.lookupForm.controls.reference.setValue('VF-UNKNOWN999');
     page.submitLookup();
 
