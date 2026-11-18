@@ -12,6 +12,7 @@ export interface EventDto {
   capacity: number;
   reservedQuantity?: number;
   remainingCapacity?: number;
+  imageUrl?: string | null;
   status: EventStatus;
   createdAt: string;
   updatedAt: string;

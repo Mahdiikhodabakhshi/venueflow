@@ -66,10 +66,6 @@ export class ReservationLookupPage {
     }
   }
 
-  protected isEventStarted(summary: ReservationSummaryDto): boolean {
-    return new Date(summary.eventStartsAt).getTime() <= Date.now();
-  }
-
   submitLookup(): void {
     const raw = this.lookupForm.controls.reference.value.trim().toUpperCase();
     if (!raw) {
@@ -85,9 +81,9 @@ export class ReservationLookupPage {
     const clean = ref.trim().toUpperCase();
     if (!clean) return;
 
+    this.state.set({ kind: 'loading' });
     this.confirmingCancel.set(false);
     this.cancelError.set(null);
-    this.state.set({ kind: 'loading' });
 
     this.api
       .getByReference(clean)
@@ -107,7 +103,20 @@ export class ReservationLookupPage {
       });
   }
 
+  protected isStarted(reservation: ReservationSummaryDto): boolean {
+    const ms = new Date(reservation.eventStartsAt).getTime();
+    return !Number.isNaN(ms) && ms <= Date.now();
+  }
+
+  protected canCancel(reservation: ReservationSummaryDto): boolean {
+    return reservation.status === 'CONFIRMED' && !this.isStarted(reservation);
+  }
+
   requestCancelConfirmation(): void {
+    const current = this.state();
+    if (current.kind !== 'loaded' || !this.canCancel(current.reservation)) {
+      return;
+    }
     this.cancelError.set(null);
     this.confirmingCancel.set(true);
   }
@@ -116,30 +125,31 @@ export class ReservationLookupPage {
     this.confirmingCancel.set(false);
   }
 
-  confirmCancel(summary: ReservationSummaryDto): void {
-    if (this.cancelling()) return;
+  confirmCancelReservation(reservation: ReservationSummaryDto): void {
+    if (!this.canCancel(reservation) || this.cancelling()) {
+      return;
+    }
+
     this.cancelError.set(null);
     this.cancelling.set(true);
 
     this.api
-      .cancel(summary.reference)
+      .cancel(reservation.reference)
       .pipe(
         finalize(() => this.cancelling.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (updated) => {
+        next: (summary) => {
           this.confirmingCancel.set(false);
-          this.state.set({ kind: 'loaded', reservation: updated });
-          this.snackBar.open(
-            `Reservation ${updated.reference} is now ${updated.status}.`,
-            'Dismiss',
-            { duration: 4000 },
-          );
+          this.state.set({ kind: 'loaded', reservation: summary });
+          this.snackBar.open(`Reservation ${summary.reference} cancelled.`, 'Dismiss', {
+            duration: 4000,
+          });
         },
         error: (error: unknown) => {
-          const problem = toApiProblem(error);
-          this.cancelError.set(problem.message);
+          this.confirmingCancel.set(false);
+          this.cancelError.set(toApiProblem(error).message);
         },
       });
   }

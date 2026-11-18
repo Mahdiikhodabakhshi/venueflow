@@ -1,0 +1,201 @@
+<section class="mx-auto max-w-5xl space-y-6" aria-labelledby="my-reservations-heading">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <a class="vf-btn-ghost text-sm" routerLink="/events">← Back to Discover</a>
+    <span class="vf-tz-chip">Display TZ: {{ timeZone }}</span>
+  </div>
+
+  <!-- Header & Quick Reference Lookup -->
+  <div class="vf-panel p-6 sm:p-8 space-y-5">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <span class="kicker">Customer Account</span>
+        <h1 id="my-reservations-heading" class="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          My reservations
+        </h1>
+        <p class="mt-1.5 text-sm vf-text-muted">
+          View reservations made with your account, check event start times in {{ timeZone }}, or cancel upcoming bookings.
+        </p>
+      </div>
+
+      @if (!loading() && totalElements() > 0) {
+        <span class="vf-tz-chip">
+          Showing {{ pageRangeLabel() }} of {{ totalElements() }} reservations
+        </span>
+      }
+    </div>
+
+    <form
+      class="flex flex-col sm:flex-row items-stretch sm:items-start gap-3 pt-1"
+      [formGroup]="lookupForm"
+      (ngSubmit)="submitLookup()"
+      novalidate
+      aria-label="Open reservation by reference"
+    >
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="flex-1">
+        <mat-label>Open by reference code</mat-label>
+        <input
+          matInput
+          formControlName="reference"
+          placeholder="VF-XXXXXXXXXX"
+          maxlength="32"
+          autocomplete="off"
+          required
+        />
+        @if (lookupForm.controls.reference.hasError('required')) {
+          <mat-error>Enter a reservation reference code.</mat-error>
+        }
+      </mat-form-field>
+
+      <button type="submit" class="vf-btn-ghost lookup-btn">View reference</button>
+    </form>
+  </div>
+
+  @if (cancelError(); as err) {
+    <div class="vf-banner-error" role="alert">
+      <strong>Could not cancel reservation:</strong> {{ err }}
+    </div>
+  }
+
+  <!-- List States -->
+  @if (errorMessage(); as message) {
+    <div class="vf-panel p-8 sm:p-10 text-center space-y-4" role="alert">
+      <h2 class="text-xl font-bold text-white">Unable to load your reservations</h2>
+      <p class="mx-auto max-w-md text-sm vf-error-text">{{ message }}</p>
+      <div>
+        <button type="button" class="vf-btn-primary" (click)="retry()">Try again</button>
+      </div>
+    </div>
+  } @else if (loading()) {
+    <div class="vf-panel overflow-hidden">
+      <mat-progress-bar mode="indeterminate" aria-label="Loading reservations"></mat-progress-bar>
+      <div class="p-6 space-y-3">
+        @for (item of [1, 2, 3]; track item) {
+          <div class="vf-skeleton vf-skeleton-item" aria-hidden="true"></div>
+        }
+      </div>
+    </div>
+  } @else if (reservations().length === 0) {
+    <div class="vf-panel p-10 text-center space-y-4" role="status">
+      <h2 class="text-xl font-bold text-white">No reservations yet</h2>
+      <p class="mx-auto max-w-md text-sm vf-text-muted">
+        Reservations you book while signed in will appear here. Legacy reservations created without an owner account are not listed.
+      </p>
+      <div class="pt-1">
+        <a class="vf-btn-primary" routerLink="/events">Browse published events</a>
+      </div>
+    </div>
+  } @else {
+    <div class="space-y-4">
+      @for (item of reservations(); track item.reference) {
+        <article class="vf-card p-5 sm:p-6 space-y-4" [attr.aria-label]="'Reservation ' + item.reference">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <a class="reference-link" [routerLink]="['/reservations', item.reference]">
+                  {{ item.reference }}
+                </a>
+                <span
+                  class="status-pill"
+                  [class.status-cancelled]="item.status === 'CANCELLED'"
+                >
+                  {{ item.status }}
+                </span>
+              </div>
+
+              <h2 class="text-lg font-bold text-white truncate" [attr.title]="item.eventTitle">
+                <a class="event-title-link" [routerLink]="['/events', item.eventId]">
+                  {{ item.eventTitle }}
+                </a>
+              </h2>
+              <p class="text-xs vf-text-muted">{{ item.venueName }}</p>
+            </div>
+
+            <div class="text-left sm:text-right shrink-0">
+              <p class="text-sm font-bold text-vf-orange">{{ item.quantity }} seat(s)</p>
+              <p class="text-xs vf-text-muted mt-0.5">
+                Booked {{ item.createdAt | localDateTime }}
+              </p>
+            </div>
+          </div>
+
+          <div class="schedule-strip grid gap-3 sm:grid-cols-2 text-xs">
+            <div>
+              <span class="vf-text-muted block">Event starts ({{ timeZone }})</span>
+              <time class="font-semibold text-white" [attr.datetime]="item.eventStartsAt">
+                {{ item.eventStartsAt | localDateTime: 'long' }}
+              </time>
+            </div>
+            <div>
+              <span class="vf-text-muted block">Event ends ({{ timeZone }})</span>
+              <time class="font-semibold text-white" [attr.datetime]="item.eventEndsAt">
+                {{ item.eventEndsAt | localDateTime: 'long' }}
+              </time>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <a class="vf-btn-ghost text-xs" [routerLink]="['/reservations', item.reference]">
+                View details
+              </a>
+              <a class="vf-btn-ghost text-xs" [routerLink]="['/events', item.eventId]">
+                View event
+              </a>
+            </div>
+
+            @if (canCancel(item)) {
+              @if (confirmingReference() !== item.reference) {
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [disabled]="cancellingReference() !== null"
+                  (click)="requestCancel(item.reference)"
+                >
+                  Cancel Reservation
+                </button>
+              } @else {
+                <div class="confirm-cancel-bar" role="group" aria-label="Confirm cancellation">
+                  <span class="text-xs font-semibold text-white">
+                    Release {{ item.quantity }} seat(s) and cancel <code>{{ item.reference }}</code>?
+                  </span>
+                  <button
+                    mat-flat-button
+                    type="button"
+                    class="confirm-cancel-btn"
+                    [disabled]="cancellingReference() === item.reference"
+                    (click)="confirmCancel(item)"
+                  >
+                    {{ cancellingReference() === item.reference ? 'Cancelling…' : 'Yes, Cancel Reservation' }}
+                  </button>
+                  <button
+                    mat-button
+                    type="button"
+                    [disabled]="cancellingReference() === item.reference"
+                    (click)="dismissCancel()"
+                  >
+                    Keep
+                  </button>
+                </div>
+              }
+            } @else if (item.status === 'CONFIRMED' && isStarted(item)) {
+              <span class="text-xs vf-text-muted">Event already started · Cancellation closed</span>
+            }
+          </div>
+        </article>
+      }
+    </div>
+
+    <div class="vf-panel paginator-bar">
+      <mat-paginator
+        [length]="totalElements()"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="pageSizeOptions"
+        [disabled]="loading()"
+        showFirstLastButtons
+        aria-label="Select page of reservations"
+        (page)="onPage($event)"
+      />
+    </div>
+  }
+</section>

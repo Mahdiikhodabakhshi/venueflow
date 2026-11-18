@@ -1,224 +1,247 @@
-<section aria-labelledby="events-heading" class="space-y-6">
-  <!-- Hero Header -->
-  <div class="hero-card flex flex-wrap items-center justify-between gap-4">
-    <div>
-      <div class="mb-1 flex items-center gap-2">
-        <span class="eyebrow">Venue &amp; Schedule Directory</span>
-        <span class="tz-chip" title="All dates are converted between your local timezone and UTC">
-          TZ: {{ timeZone }}
-        </span>
-      </div>
-      <h1 id="events-heading" class="text-2xl font-bold tracking-tight sm:text-3xl">Events</h1>
-      <p class="mt-1 text-sm text-muted">
-        Browse scheduled venue events, filter by lifecycle status or start-time window, and inspect event details.
-      </p>
-    </div>
-
-    <div class="flex items-center gap-3">
-      <a mat-flat-button routerLink="/events/new">Create event</a>
-    </div>
-  </div>
-
-  <!-- Summary KPI Strip -->
-  <div class="grid gap-4 sm:grid-cols-3">
-    <div class="kpi-card">
-      <span class="kpi-label">Matching Events</span>
-      <div class="mt-1 flex items-baseline justify-between">
-        <span class="kpi-value">{{ totalElements() }}</span>
-        <span class="kpi-sub">Total records in query</span>
-      </div>
-    </div>
-
-    <div class="kpi-card">
-      <span class="kpi-label">Page Capacity</span>
-      <div class="mt-1 flex items-baseline justify-between">
-        <span class="kpi-value">{{ totalCapacityOnPage() }}</span>
-        <span class="kpi-sub">Seats across {{ events().length }} shown</span>
-      </div>
-    </div>
-
-    <div class="kpi-card">
-      <span class="kpi-label">Active Filters</span>
-      <div class="mt-1 flex items-baseline justify-between">
-        <span class="kpi-value">{{ activeFilterCount() }}</span>
-        <span class="kpi-sub">{{ activeFilterCount() === 0 ? 'Showing all events' : 'Filtered view (page reset)' }}</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Filter Bar Card -->
-  <div class="filter-card">
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-sm font-semibold uppercase tracking-wider text-muted">Filter Schedule</h2>
-      <span class="text-xs text-muted">
-        Type directly or click <strong>Date</strong> (Calendar) &amp; <strong>Clock</strong> (radial 24h dial)
-      </span>
-    </div>
-
-    <form
-      [formGroup]="filters"
-      class="grid items-start gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4"
-      aria-label="Filter events"
-    >
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
-        <mat-label>Status</mat-label>
-        <mat-select formControlName="status">
-          <mat-option [value]="null">All statuses</mat-option>
-          @for (status of statuses; track status) {
-            <mat-option [value]="status">{{ status }}</mat-option>
-          }
-        </mat-select>
-        <mat-hint>Filter by lifecycle status</mat-hint>
-      </mat-form-field>
-
-      <app-local-datetime-picker
-        formControlName="startsFrom"
-        label="Starts from (inclusive)"
-        [hint]="'Local time (' + timeZone + ')'"
-      />
-
-      <app-local-datetime-picker
-        formControlName="startsBefore"
-        label="Starts before (exclusive)"
-        [hint]="'Local time (' + timeZone + ')'"
-        [invalid]="rangeError() !== null"
-      />
-
-      <div class="flex items-start">
-        <button
-          mat-stroked-button
-          type="button"
-          class="reset-filter-btn w-full sm:w-auto"
-          (click)="resetFilters()"
-        >
-          Reset filters
-        </button>
-      </div>
-    </form>
-
-    @if (rangeError(); as message) {
-      <div class="range-error-banner mt-3" role="alert">
-        <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true">
-          <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+<section aria-labelledby="events-heading" class="space-y-8">
+  @if (errorMessage(); as message) {
+    <div class="vf-panel p-8 sm:p-12 text-center space-y-4" role="alert">
+      <div class="state-icon state-icon-error mx-auto" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+          />
         </svg>
-        <span>{{ message }}</span>
       </div>
-    }
-  </div>
+      <h1 id="events-heading" class="text-2xl font-bold text-white">Unable to load events</h1>
+      <p class="mx-auto max-w-md text-sm vf-text-secondary">{{ message }}</p>
+      <div class="pt-1">
+        <button type="button" class="vf-btn-primary" (click)="retry()">Try again</button>
+      </div>
+    </div>
+  } @else {
+    <!-- Top Split Layout: Featured Spotlight + Discovery Panel -->
+    <div class="grid gap-6 lg:grid-cols-12 items-stretch">
+      <!-- Featured Event Column -->
+      <div class="lg:col-span-7 flex flex-col">
+        @if (loading()) {
+          <div class="vf-skeleton vf-skeleton-featured" aria-label="Loading featured event"></div>
+        } @else if (featuredEvent(); as featured) {
+          <app-featured-event-card class="h-full" [event]="featured" [timeZone]="timeZone" />
+        } @else {
+          <div class="vf-panel flex h-full min-h-[360px] flex-col items-center justify-center p-8 text-center space-y-4" role="status">
+            <div class="state-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                />
+              </svg>
+            </div>
+            <h2 class="text-xl font-bold text-white">
+              {{ activeFilterCount() > 0 ? 'No events match your filters' : 'No published events right now' }}
+            </h2>
+            <p class="max-w-md text-sm vf-text-muted">
+              @if (activeFilterCount() > 0) {
+                Adjust or reset the date window or status filter to explore upcoming events.
+              } @else if (auth.hasRole('ADMIN')) {
+                No events have been scheduled yet. Create your first event to populate the catalog.
+              } @else {
+                New live events will appear here as soon as they are published.
+              }
+            </p>
+            <div class="flex flex-wrap justify-center gap-3 pt-1">
+              @if (activeFilterCount() > 0) {
+                <button type="button" class="vf-btn-primary" (click)="resetFilters()">Reset filters</button>
+              }
+              @if (auth.hasRole('ADMIN')) {
+                <a class="vf-btn-ghost" routerLink="/events/new">Create event</a>
+              }
+            </div>
+          </div>
+        }
+      </div>
 
-  <!-- Data Table Card -->
-  <div class="table-card">
-    @if (loading()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Loading events"></mat-progress-bar>
-    }
+      <!-- Discovery & Filter Panel Column -->
+      <aside class="lg:col-span-5 vf-panel p-5 sm:p-6 flex flex-col gap-5" aria-label="Event discovery and filters">
+        @if (loading()) {
+          <mat-progress-bar mode="indeterminate" aria-label="Loading events"></mat-progress-bar>
+        }
 
-    @if (errorMessage(); as message) {
-      <div class="state" role="alert">
-        <div class="state-icon state-icon-error" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-          </svg>
-        </div>
-        <h3 class="text-base font-semibold">Unable to load events</h3>
-        <p class="max-w-md text-center text-sm">{{ message }}</p>
-        <button mat-stroked-button type="button" (click)="retry()">Try again</button>
-      </div>
-    } @else if (!loading() && events().length === 0) {
-      <div class="state" role="status">
-        <div class="state-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-        </div>
-        <h3 class="text-base font-semibold">No events match your filters</h3>
-        <p class="max-w-md text-center text-sm">
-          @if (activeFilterCount() > 0) {
-            Try clearing the status or start-date range filters, or schedule a new event.
-          } @else {
-            No events have been scheduled yet. Create your first event to populate the catalog.
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <span class="vf-tz-chip" title="Displayed dates and filters use your local browser timezone">
+              TZ: {{ timeZone }}
+            </span>
+            <h1 id="events-heading" class="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+              Your next night out
+            </h1>
+          </div>
+
+          @if (auth.hasRole('ADMIN')) {
+            <a class="vf-btn-primary text-xs px-3.5 py-2" routerLink="/events/new">Create event</a>
           }
-        </p>
-        <div class="mt-2 flex flex-wrap gap-3">
-          @if (activeFilterCount() > 0) {
-            <button mat-stroked-button type="button" (click)="resetFilters()">Reset filters</button>
-          }
-          <a mat-flat-button routerLink="/events/new">Create event</a>
         </div>
-      </div>
-    } @else {
-      <div class="overflow-x-auto">
-        <table mat-table [dataSource]="events()" aria-label="Events">
-          <ng-container matColumnDef="title">
-            <th mat-header-cell *matHeaderCellDef>Event</th>
-            <td mat-cell *matCellDef="let event">
-              <div class="py-2">
-                <div class="flex items-center gap-2">
-                  <a class="event-link" [routerLink]="['/events', event.id]">{{ event.title }}</a>
-                  <span class="id-pill">#{{ event.id }}</span>
-                </div>
-                @if (event.description) {
-                  <p class="event-desc">{{ event.description }}</p>
+
+        <!-- Functional Filter Pills & Optional Admin Status Filter -->
+        <form [formGroup]="filters" class="space-y-3" aria-label="Filter events">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              class="vf-pill-chip"
+              [class.is-active]="activeDatePreset() === 'all'"
+              (click)="applyDatePreset('all')"
+            >
+              <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="3" y="4" width="14" height="13" rx="2" />
+                <path d="M13 2v3M7 2v3M3 8h14" stroke-linecap="round" />
+              </svg>
+              <span>All dates</span>
+            </button>
+
+            <button
+              type="button"
+              class="vf-pill-chip"
+              [class.is-active]="activeDatePreset() === 'week'"
+              (click)="applyDatePreset('week')"
+            >
+              Next 7 days
+            </button>
+
+            <button
+              type="button"
+              class="vf-pill-chip"
+              [class.is-active]="activeDatePreset() === 'month'"
+              (click)="applyDatePreset('month')"
+            >
+              Next 30 days
+            </button>
+
+            <button
+              type="button"
+              class="vf-pill-chip"
+              [class.is-active]="showCustomDates() || activeDatePreset() === 'custom'"
+              [attr.aria-expanded]="showCustomDates()"
+              (click)="applyDatePreset('custom')"
+            >
+              <span>Custom range</span>
+              <svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true">
+                <path
+                  fill-rule="evenodd"
+                  d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+            </button>
+
+            @if (activeFilterCount() > 0) {
+              <button type="button" class="vf-reset-link" (click)="resetFilters()">Reset</button>
+            }
+          </div>
+
+          @if (auth.hasRole('ADMIN')) {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+              <mat-label>Status</mat-label>
+              <mat-select formControlName="status">
+                <mat-option [value]="null">All statuses</mat-option>
+                @for (status of filterStatuses(); track status) {
+                  <mat-option [value]="status">{{ status }}</mat-option>
                 }
-              </div>
-            </td>
-          </ng-container>
+              </mat-select>
+            </mat-form-field>
+          }
 
-          <ng-container matColumnDef="venueName">
-            <th mat-header-cell *matHeaderCellDef>Venue</th>
-            <td mat-cell *matCellDef="let event">
-              <span class="venue-cell">
-                <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" class="venue-icon" aria-hidden="true">
-                  <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" />
-                </svg>
-                {{ event.venueName }}
-              </span>
-            </td>
-          </ng-container>
+          @if (showCustomDates() || rangeError() !== null) {
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 pt-1" (focusin)="onCustomDateInteraction()">
+              <app-local-datetime-picker
+                formControlName="startsFrom"
+                label="Starts from (inclusive)"
+                [hint]="'Local (' + timeZone + ')'"
+              />
+              <app-local-datetime-picker
+                formControlName="startsBefore"
+                label="Starts before (exclusive)"
+                [hint]="'Local (' + timeZone + ')'"
+                [invalid]="rangeError() !== null"
+              />
+            </div>
+          }
 
-          <ng-container matColumnDef="startsAt">
-            <th mat-header-cell *matHeaderCellDef>Start Time ({{ timeZone }})</th>
-            <td mat-cell *matCellDef="let event">
-              <div class="py-1">
-                <div class="font-medium">{{ event.startsAt | localDateTime }}</div>
-                <div class="text-xs text-muted">Ends {{ event.endsAt | localDateTime }}</div>
-              </div>
-            </td>
-          </ng-container>
+          @if (rangeError(); as message) {
+            <div class="vf-banner-error flex items-center gap-2" role="alert">
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" class="shrink-0" aria-hidden="true">
+                <path
+                  fill-rule="evenodd"
+                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+              <span>{{ message }}</span>
+            </div>
+          }
+        </form>
 
-          <ng-container matColumnDef="capacity">
-            <th mat-header-cell *matHeaderCellDef>Capacity</th>
-            <td mat-cell *matCellDef="let event">
-              <span class="capacity-pill">{{ event.capacity }} seats</span>
-            </td>
-          </ng-container>
+        <!-- Compact Discovery Rows -->
+        <div class="flex-1 flex flex-col gap-3">
+          @if (loading()) {
+            @for (item of [1, 2, 3]; track item) {
+              <div class="vf-skeleton vf-skeleton-row" aria-hidden="true"></div>
+            }
+          } @else if (discoveryEvents().length > 0) {
+            @for (ev of discoveryEvents(); track ev.id) {
+              <app-event-card [event]="ev" variant="compact" />
+            }
+          } @else if (featuredEvent()) {
+            <p class="rounded-2xl border border-white/10 bg-white/5 p-4 text-sm vf-text-muted">
+              Only one event matches the current view — featured on the left.
+            </p>
+          } @else {
+            <p class="rounded-2xl border border-white/10 bg-white/5 p-4 text-sm vf-text-muted">
+              No additional events to display for the active filters.
+            </p>
+          }
+        </div>
+      </aside>
+    </div>
 
-          <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef>Status</th>
-            <td mat-cell *matCellDef="let event">
-              <div class="flex items-center justify-between gap-3">
-                <app-event-status-badge [status]="event.status" />
-                <a class="details-arrow" [routerLink]="['/events', event.id]" [attr.aria-label]="'View ' + event.title">
-                  Details →
-                </a>
-              </div>
-            </td>
-          </ng-container>
+    <!-- Upcoming Experiences Catalog Grid (Complete Current API Page) -->
+    @if (loading() || events().length > 0) {
+      <section aria-labelledby="upcoming-heading" class="space-y-4">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="upcoming-heading" class="text-xl sm:text-2xl font-bold tracking-tight text-white">
+            Upcoming experiences
+          </h2>
+          <p class="text-xs sm:text-sm vf-text-muted">
+            Showing {{ pageRangeLabel() }} of {{ totalElements() }} events · Display TZ: {{ timeZone }}
+          </p>
+        </div>
 
-          <tr mat-header-row *matHeaderRowDef="columns"></tr>
-          <tr mat-row *matRowDef="let row; columns: columns" class="event-row"></tr>
-        </table>
-      </div>
+        @if (loading()) {
+          <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            @for (item of [1, 2, 3]; track item) {
+              <div class="vf-skeleton vf-skeleton-card" aria-hidden="true"></div>
+            }
+          </div>
+        } @else {
+          <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            @for (ev of supportingEvents(); track ev.id) {
+              <app-event-card [event]="ev" variant="supporting" />
+            }
+          </div>
+        }
+      </section>
     }
 
-    <mat-paginator
-      [length]="totalElements()"
-      [pageIndex]="pageIndex()"
-      [pageSize]="pageSize()"
-      [pageSizeOptions]="pageSizeOptions"
-      [disabled]="loading()"
-      showFirstLastButtons
-      aria-label="Select page of events"
-      (page)="onPage($event)"
-    />
-  </div>
+    <!-- Pagination Bar -->
+    <div class="vf-panel vf-paginator-bar">
+      <mat-paginator
+        [length]="totalElements()"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="pageSizeOptions"
+        [disabled]="loading()"
+        showFirstLastButtons
+        aria-label="Select page of events"
+        (page)="onPage($event)"
+      />
+    </div>
+  }
 </section>

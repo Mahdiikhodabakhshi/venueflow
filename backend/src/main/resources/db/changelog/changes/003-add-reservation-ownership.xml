@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="
+            http://www.liquibase.org/xml/ns/dbchangelog
+            https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.29.xsd">
+
+    <changeSet id="003-add-reservation-ownership" author="venueflow">
+
+        <addColumn tableName="reservations">
+            <column name="owner_issuer" type="VARCHAR2(512 CHAR)"/>
+            <column name="owner_subject" type="VARCHAR2(255 CHAR)"/>
+        </addColumn>
+
+        <sql dbms="oracle">
+            ALTER TABLE reservations
+            ADD CONSTRAINT ck_res_owner_pair CHECK (
+            (owner_issuer IS NULL AND owner_subject IS NULL)
+            OR
+            (owner_issuer IS NOT NULL AND owner_subject IS NOT NULL)
+            )
+        </sql>
+
+        <createIndex
+                tableName="reservations"
+                indexName="idx_res_owner">
+            <column name="owner_issuer"/>
+            <column name="owner_subject"/>
+        </createIndex>
+
+    </changeSet>
+</databaseChangeLog>

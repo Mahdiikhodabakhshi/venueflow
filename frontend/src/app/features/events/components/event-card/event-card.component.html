@@ -1,0 +1,167 @@
+@if (variant() === 'compact') {
+  <article class="vf-compact-row">
+    <a
+      class="compact-thumb-link shrink-0"
+      [routerLink]="['/events', event().id]"
+      tabindex="-1"
+      aria-hidden="true"
+    >
+      <img
+        class="compact-thumb"
+        [src]="imageSrc()"
+        [alt]="visual().alt"
+        width="138"
+        height="76"
+        loading="lazy"
+        decoding="async"
+        (error)="onImageError()"
+      />
+    </a>
+
+    <div class="min-w-0 flex-1 space-y-1">
+      <div class="flex items-center gap-1.5 text-xs vf-text-secondary">
+        <svg
+          viewBox="0 0 20 20"
+          width="13"
+          height="13"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          class="shrink-0 opacity-80"
+          aria-hidden="true"
+        >
+          <rect x="3" y="4" width="14" height="13" rx="2" />
+          <path d="M13 2v3M7 2v3M3 8h14" stroke-linecap="round" />
+        </svg>
+        <time class="truncate" [attr.datetime]="event().startsAt">
+          {{ event().startsAt | localDateTime }}
+        </time>
+      </div>
+
+      <h3 class="compact-title" [attr.title]="event().title">
+        <a class="card-title-link" [routerLink]="['/events', event().id]">
+          {{ event().title }}
+        </a>
+      </h3>
+
+      <div class="flex items-center gap-1.5 text-xs vf-text-muted min-w-0">
+        <svg
+          viewBox="0 0 20 20"
+          width="13"
+          height="13"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          class="shrink-0 opacity-75"
+          aria-hidden="true"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M10 17s5.5-4.3 5.5-8.5a5.5 5.5 0 1 0-11 0C4.5 12.7 10 17 10 17Z"
+          />
+          <circle cx="10" cy="8.5" r="2" />
+        </svg>
+        <span class="truncate">{{ event().venueName }}</span>
+      </div>
+    </div>
+
+    <div class="shrink-0 text-right flex flex-col items-end gap-1">
+      <span class="compact-availability" [class.is-closed]="!bookable()">
+        {{ compactAvailability() }}
+      </span>
+      @if (event().status !== 'PUBLISHED') {
+        <app-event-status-badge [status]="event().status" />
+      }
+    </div>
+  </article>
+} @else {
+  <article class="vf-card vf-supporting-card">
+    <a
+      class="supporting-media"
+      [routerLink]="['/events', event().id]"
+      tabindex="-1"
+      aria-hidden="true"
+    >
+      <img
+        class="supporting-img"
+        [src]="imageSrc()"
+        [alt]="visual().alt"
+        width="224"
+        height="146"
+        loading="lazy"
+        decoding="async"
+        (error)="onImageError()"
+      />
+    </a>
+
+    <div class="flex min-w-0 flex-1 flex-col justify-between gap-3">
+      <div class="space-y-1.5 min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 text-xs vf-text-secondary min-w-0">
+            <svg
+              viewBox="0 0 20 20"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              class="shrink-0 opacity-80"
+              aria-hidden="true"
+            >
+              <rect x="3" y="4" width="14" height="13" rx="2" />
+              <path d="M13 2v3M7 2v3M3 8h14" stroke-linecap="round" />
+            </svg>
+            <time class="truncate" [attr.datetime]="event().startsAt">
+              {{ event().startsAt | localDateTime }}
+            </time>
+          </div>
+          @if (event().status !== 'PUBLISHED') {
+            <app-event-status-badge [status]="event().status" />
+          }
+        </div>
+
+        <h3 class="supporting-title" [attr.title]="event().title">
+          <a class="card-title-link" [routerLink]="['/events', event().id]">
+            {{ event().title }}
+          </a>
+        </h3>
+
+        <div class="flex items-center gap-1.5 text-xs vf-text-muted min-w-0">
+          <svg
+            viewBox="0 0 20 20"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            class="shrink-0 opacity-75"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M10 17s5.5-4.3 5.5-8.5a5.5 5.5 0 1 0-11 0C4.5 12.7 10 17 10 17Z"
+            />
+            <circle cx="10" cy="8.5" r="2" />
+          </svg>
+          <span class="truncate">{{ event().venueName }}</span>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <p class="text-sm font-bold" [class.text-vf-orange]="bookable()" [class.vf-text-muted]="!bookable()">
+          {{ availabilityText() }}
+        </p>
+
+        <a
+          class="vf-btn-primary supporting-cta"
+          [routerLink]="['/events', event().id]"
+          [attr.aria-label]="ctaLabel() + ' for ' + event().title"
+        >
+          {{ ctaLabel() }}
+        </a>
+      </div>
+    </div>
+  </article>
+}

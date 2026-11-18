@@ -1,0 +1,25 @@
+spring:
+  config:
+    import:
+      - "optional:file:../infra/.env[.properties]"
+      - "optional:file:./infra/.env[.properties]"
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: ${SESSION_COOKIE_SECURE:false}
+  tomcat:
+    accesslog:
+      enabled: true
+      directory: logs
+      pattern: '%t %m %U %s'
+
+application:
+  frontend-url: http://localhost:4200
+
+logging:
+  level:
+    org.springframework.security.web.FilterChainProxy: DEBUG
+    org.springframework.security.web.access.intercept.AuthorizationFilter: TRACE
+    org.springframework.security.authorization.method: DEBUG

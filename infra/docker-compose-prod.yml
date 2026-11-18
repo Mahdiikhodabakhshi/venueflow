@@ -1,0 +1,128 @@
+name: venueflow-m4
+
+services:
+  oracle:
+    image: gvenzl/oracle-free:23.9-slim-faststart
+
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD:?Set ORACLE_PASSWORD}
+      APP_USER: ${APP_USER:?Set APP_USER}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD:?Set APP_USER_PASSWORD}
+
+    volumes:
+      - oracle_data:/opt/oracle/oradata
+
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+    # No published port: backend connects through oracle:1521.
+
+  keycloak:
+    image: ${KEYCLOAK_IMAGE:?Set KEYCLOAK_IMAGE to your Keycloak image}
+
+    command:
+      - start-dev
+      - --import-realm
+
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:?Set KEYCLOAK_ADMIN_USERNAME}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD}
+
+      KC_DB: dev-file
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_PORT: "8181"
+      KC_HOSTNAME: "http://auth.venueflow.test:8181"
+      KC_HEALTH_ENABLED: "true"
+
+      # Available to placeholders in your realm-import JSON.
+      # Both names receive the same secret.
+      VENUEFLOW_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?Set KEYCLOAK_CLIENT_SECRET}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?Set KEYCLOAK_CLIENT_SECRET}
+
+    ports:
+      - "127.0.0.1:8181:8181"
+
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      - ./keycloak/venueflow-realm.json:/opt/keycloak/data/import/venueflow-realm.json:ro
+
+    networks:
+      default:
+        aliases:
+          - auth.venueflow.test
+
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - >-
+          { printf 'HEAD /health/ready HTTP/1.0\r\n\r\n' >&0;
+          IFS= read -r status && [[ "$$status" == HTTP/*" 200 "* ]];
+          } 0<>/dev/tcp/127.0.0.1/9000
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  backend:
+    image: venueflow-backend:m4
+
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+
+      ORACLE_HOST: oracle
+      ORACLE_PORT: "1521"
+      ORACLE_PDB: FREEPDB1
+      APP_USER: ${APP_USER:?Set APP_USER}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD:?Set APP_USER_PASSWORD}
+
+      KEYCLOAK_CLIENT_ID: venueflow-bff
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?Set KEYCLOAK_CLIENT_SECRET}
+      KEYCLOAK_ISSUER_URI: "http://auth.venueflow.test:8181/realms/venueflow"
+      KEYCLOAK_REDIRECT_URI: "http://localhost:8088/login/oauth2/code/keycloak"
+
+      VENUEFLOW_FRONTEND_URL: "http://localhost:8088"
+
+      # HTTP exercise only; enable secure cookies for HTTPS.
+      SESSION_COOKIE_SECURE: "false"
+
+      SERVER_PORT: "8080"
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+
+    depends_on:
+      oracle:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+    # No published port: Nginx connects through backend:8080.
+
+  frontend:
+    image: venueflow-frontend:m4
+
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+
+    ports:
+      - "127.0.0.1:8088:80"
+
+    depends_on:
+      backend:
+        condition: service_started
+
+volumes:
+  oracle_data:
+    name: venueflow_m4_oracle_data
+
+  keycloak_data:
+    name: venueflow_m4_keycloak_data
