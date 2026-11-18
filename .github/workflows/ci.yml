@@ -125,6 +125,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
 
+    permissions:
+      contents: read
+      packages: write
+
     strategy:
       fail-fast: false
       matrix:
@@ -138,6 +142,20 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Prepare image names
+        id: images
+        env:
+          REPOSITORY: ${{ github.repository }}
+          COMPONENT: ${{ matrix.component }}
+        run: |
+          repository_lower="${REPOSITORY,,}"
+
+          echo "local=venueflow-${COMPONENT}:${GITHUB_SHA}" \
+            >> "$GITHUB_OUTPUT"
+
+          echo "registry=ghcr.io/${repository_lower}/${COMPONENT}:sha-${GITHUB_SHA}" \
+            >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
@@ -146,27 +164,29 @@ jobs:
         with:
           context: ./${{ matrix.component }}
           file: ./${{ matrix.component }}/Dockerfile
-
-          # Keep the image on this runner for validation.
           load: true
           push: false
 
-          tags: venueflow-${{ matrix.component }}:${{ github.sha }}
+          tags: |
+            ${{ steps.images.outputs.local }}
+            ${{ steps.images.outputs.registry }}
 
-          # Separate cache scopes prevent the builds overwriting each other.
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
           cache-from: type=gha,scope=venueflow-${{ matrix.component }}
 
-          # Export shared caches only from trusted develop runs.
           cache-to: >-
-            ${{ github.ref == 'refs/heads/develop'
-                && github.event_name != 'pull_request'
+            ${{ github.event_name == 'push'
+                && github.ref == 'refs/heads/develop'
                 && format('type=gha,mode=max,scope=venueflow-{0}', matrix.component)
                 || '' }}
 
       - name: Validate Nginx configuration
         if: matrix.component == 'frontend'
         env:
-          IMAGE: venueflow-frontend:${{ github.sha }}
+          IMAGE: ${{ steps.images.outputs.local }}
         run: |
           docker run --rm \
             --entrypoint nginx \
@@ -176,9 +196,37 @@ jobs:
       - name: Verify Angular entry page exists
         if: matrix.component == 'frontend'
         env:
-          IMAGE: venueflow-frontend:${{ github.sha }}
+          IMAGE: ${{ steps.images.outputs.local }}
         run: |
           docker run --rm \
             --entrypoint sh \
             "$IMAGE" \
             -c 'test -s /usr/share/nginx/html/index.html'
+
+      - name: Log in to GitHub Container Registry
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/develop'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish Docker image
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/develop'
+        env:
+          IMAGE: ${{ steps.images.outputs.registry }}
+        run: docker push "$IMAGE"
+
+      - name: Record published image
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/develop'
+        env:
+          IMAGE: ${{ steps.images.outputs.registry }}
+        run: |
+          echo "### Published Docker image" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"
