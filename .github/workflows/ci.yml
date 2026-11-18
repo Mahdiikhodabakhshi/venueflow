@@ -40,7 +40,9 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-          cache-dependency-path: backend/pom.xml
+          cache-dependency-path: |
+            backend/pom.xml
+            backend/.mvn/wrapper/maven-wrapper.properties
 
       - name: Make Maven Wrapper executable
         run: chmod +x mvnw
@@ -50,6 +52,19 @@ jobs:
 
       - name: Run backend verification
         run: ./mvnw -B -ntp clean verify
+
+      - name: Upload backend test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-test-reports
+          path: |
+            backend/target/surefire-reports/*.xml
+            backend/target/surefire-reports/*.txt
+            backend/target/failsafe-reports/*.xml
+            backend/target/failsafe-reports/*.txt
+          if-no-files-found: warn
+          retention-days: 7
 
   frontend:
     name: Frontend tests and production build
@@ -82,11 +97,24 @@ jobs:
           "$chrome_path" --version
           echo "CHROME_BIN=$chrome_path" >> "$GITHUB_ENV"
 
-      - name: Run frontend tests
-        run: npm test -- --watch=false --browsers=ChromeHeadless
+      - name: Run frontend tests with coverage
+        run: |
+          npm test -- \
+            --watch=false \
+            --browsers=ChromeHeadless \
+            --code-coverage
 
       - name: Build Angular for production
         run: npm run build -- --configuration production
+
+      - name: Upload frontend coverage
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/
+          if-no-files-found: warn
+          retention-days: 7
 
   docker:
     name: Build ${{ matrix.component }} image
@@ -95,7 +123,7 @@ jobs:
       - frontend
 
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     strategy:
       fail-fast: false
@@ -110,10 +138,47 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
       - name: Build Docker image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./${{ matrix.component }}
+          file: ./${{ matrix.component }}/Dockerfile
+
+          # Keep the image on this runner for validation.
+          load: true
+          push: false
+
+          tags: venueflow-${{ matrix.component }}:${{ github.sha }}
+
+          # Separate cache scopes prevent the builds overwriting each other.
+          cache-from: type=gha,scope=venueflow-${{ matrix.component }}
+
+          # Export shared caches only from trusted develop runs.
+          cache-to: >-
+            ${{ github.ref == 'refs/heads/develop'
+                && github.event_name != 'pull_request'
+                && format('type=gha,mode=max,scope=venueflow-{0}', matrix.component)
+                || '' }}
+
+      - name: Validate Nginx configuration
+        if: matrix.component == 'frontend'
         env:
-          COMPONENT: ${{ matrix.component }}
+          IMAGE: venueflow-frontend:${{ github.sha }}
         run: |
-          docker build \
-            --tag "venueflow-${COMPONENT}:${GITHUB_SHA}" \
-            "./${COMPONENT}"
+          docker run --rm \
+            --entrypoint nginx \
+            "$IMAGE" \
+            -t
+
+      - name: Verify Angular entry page exists
+        if: matrix.component == 'frontend'
+        env:
+          IMAGE: venueflow-frontend:${{ github.sha }}
+        run: |
+          docker run --rm \
+            --entrypoint sh \
+            "$IMAGE" \
+            -c 'test -s /usr/share/nginx/html/index.html'
