@@ -164,8 +164,6 @@ jobs:
         with:
           context: ./${{ matrix.component }}
           file: ./${{ matrix.component }}/Dockerfile
-
-          # Validate the built image before publishing it.
           load: true
           push: false
 
@@ -232,68 +230,3 @@ jobs:
         run: |
           echo "### Published Docker image" >> "$GITHUB_STEP_SUMMARY"
           echo "\`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"
-    name: Build ${{ matrix.component }} image
-    needs:
-      - backend
-      - frontend
-
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-
-    strategy:
-      fail-fast: false
-      matrix:
-        component:
-          - backend
-          - frontend
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Build Docker image
-        uses: docker/build-push-action@v7
-        with:
-          context: ./${{ matrix.component }}
-          file: ./${{ matrix.component }}/Dockerfile
-
-          # Keep the image on this runner for validation.
-          load: true
-          push: false
-
-          tags: venueflow-${{ matrix.component }}:${{ github.sha }}
-
-          # Separate cache scopes prevent the builds overwriting each other.
-          cache-from: type=gha,scope=venueflow-${{ matrix.component }}
-
-          # Export shared caches only from trusted develop runs.
-          cache-to: >-
-            ${{ github.ref == 'refs/heads/develop'
-                && github.event_name != 'pull_request'
-                && format('type=gha,mode=max,scope=venueflow-{0}', matrix.component)
-                || '' }}
-
-      - name: Validate Nginx configuration
-        if: matrix.component == 'frontend'
-        env:
-          IMAGE: venueflow-frontend:${{ github.sha }}
-        run: |
-          docker run --rm \
-            --entrypoint nginx \
-            "$IMAGE" \
-            -t
-
-      - name: Verify Angular entry page exists
-        if: matrix.component == 'frontend'
-        env:
-          IMAGE: venueflow-frontend:${{ github.sha }}
-        run: |
-          docker run --rm \
-            --entrypoint sh \
-            "$IMAGE" \
-            -c 'test -s /usr/share/nginx/html/index.html'
