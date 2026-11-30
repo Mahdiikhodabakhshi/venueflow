@@ -9,3 +9,22 @@ server:
 
 application:
   frontend-url: ${VENUEFLOW_FRONTEND_URL:http://localhost:8088}
+
+management:
+  server:
+    port: 9091
+
+  endpoints:
+    web:
+      exposure:
+        include:
+          - health
+          - prometheus
+
+  endpoint:
+    health:
+      show-details: never
+
+  metrics:
+    tags:
+      application: venueflow
