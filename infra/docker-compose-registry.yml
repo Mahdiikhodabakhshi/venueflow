@@ -56,7 +56,7 @@ services:
       start_period: 30s
 
   backend:
-    image: ghcr.io/mahdiikhodabakhshi/venueflow/backend:develop
+    image: ghcr.io/mahdiikhodabakhshi/venueflow/backend:${APP_VERSION:-develop}
     environment:
       SPRING_PROFILES_ACTIVE: docker
       ORACLE_HOST: oracle
@@ -79,7 +79,7 @@ services:
         condition: service_healthy
 
   frontend:
-    image: ghcr.io/mahdiikhodabakhshi/venueflow/frontend:develop
+    image: ghcr.io/mahdiikhodabakhshi/venueflow/frontend:${APP_VERSION:-develop}
     ports:
       - "127.0.0.1:8088:80"
     depends_on:
