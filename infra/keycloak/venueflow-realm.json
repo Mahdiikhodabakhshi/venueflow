@@ -870,8 +870,7 @@
       "protocol": "openid-connect",
       "attributes": {
         "oauth2.jwt.authorization.grant.enabled": "false",
-        "post.logout.redirect.uris": "http://localhost:8088/ http://localhost:4200/",
-        "frontchannel.logout.session.required": "true",
+        "post.logout.redirect.uris": "http://localhost:8088/##http://localhost:4200/",        "frontchannel.logout.session.required": "true",
         "oauth2.device.authorization.grant.enabled": "false",
         "backchannel.logout.revoke.offline.tokens": "false",
         "use.refresh.tokens": "true",
