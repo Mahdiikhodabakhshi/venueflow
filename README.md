@@ -147,11 +147,11 @@ The UI is at <http://localhost:8088/events>. Check logs with `docker compose --e
 
 `localhost` inside a container refers to that container. Compose services communicate using service names, including `oracle:1521` and `backend:8080`. A published port maps a host port to a container port: here `localhost:8088` maps to Nginx port `80`, and Keycloak’s host port `8181` maps to its container port `8181`. Oracle has no host port in the containerized mode.
 
-Nginx serves the built Angular static files. Angular executes in the user’s browser and sends relative `/api` requests to the same origin. Nginx forwards `/api`, `/oauth2`, and `/login` to Spring at `backend:8080`. It sends the fixed public HTTP host/forwarded headers; the backend `docker` profile uses Spring’s framework forwarded-header strategy. Nginx falls back to `index.html` for application routes, supporting direct navigation and page refreshes. Browser OIDC navigation goes to Keycloak itself; the Docker hostname alias and host mapping make that issuer address reachable from both the backend and browser.
+Nginx serves the built Angular static files. Angular executes in the user’s browser and sends relative `/api` requests to the same origin. Nginx forwards `/api`, `/oauth2`, and `/login` to Spring at `backend:8080`. It sends the fixed public HTTP host/forwarded headers; the backend `docker` profile uses Spring framework forwarded-header strategy. Nginx falls back to `index.html` for application routes, supporting direct navigation and page refreshes. Browser OIDC navigation goes to Keycloak itself; the Docker hostname alias and host mapping make that issuer address reachable from both the backend and browser.
 
 ## API access summary
 
-State-changing requests require an authenticated session and valid CSRF token (`X-CSRF-TOKEN` from `GET /api/auth/csrf`). Reservation references do not grant access by themselves; reservation reads and cancellation are checked against the authenticated owner’s issuer and subject.
+State-changing requests require an authenticated session and valid CSRF token (`X-CSRF-TOKEN` from `GET /api/auth/csrf`). Reservation references to do not grant access by themselves; reservation reads and cancellation are checked against the authenticated owner’s issuer and subject.
 
 | Method and path | Access | Behavior |
 | --- | --- | --- |
