@@ -1,4 +1,4 @@
-name: venueflow-m4
+name: venueflow-app
 
 services:
   oracle:

@@ -3,8 +3,7 @@ spring:
     name: venueflow-backend
 
   profiles:
-    default:
-    - local
+    default: local
 
   # Credentials come from the environment (see README "Environment configuration").
   # They are shared with infra/.env, but Docker Compose does NOT inject them into this JVM.
