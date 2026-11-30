@@ -8,11 +8,11 @@ VenueFlow is an event booking and venue management application, developed as a p
 - **Milestone 2 — Publishing and reservations:** publish future draft events; reserve seats with Oracle pessimistic locking (`SELECT ... FOR UPDATE WAIT 5`); report live capacity; and cancel reservations before their event starts.
 - **Milestone 3 — Authentication and ownership:** OAuth2 Authorization Code with PKCE through Keycloak, HttpOnly session cookies, CSRF protection, `CUSTOMER` and `ADMIN` authorization, reservation ownership by OIDC issuer plus subject, paginated My reservations, Angular role guards, and RP-initiated logout.
 - **Milestone 4 — Container packaging:** multi-stage backend and frontend images, Compose networking, Angular static hosting through Nginx, API/auth proxying, and named persistent Oracle and Keycloak volumes.
-- **Milestone 5 — CI:** GitHub Actions backend and frontend verification followed by a matrix build of both application Docker images.
+- **Milestone 5 — CI and image publishing:** GitHub Actions backend and frontend verification, matrix image builds, daily versioned GHCR images on successful pushes to `develop`, then promotion of both `develop` aliases.
 
-Implemented repository configuration is not the same as a completed deployment. CI builds images but does not publish them to a registry or deploy them. Both Compose setups in this repository are local development/exercise configurations; the file name `docker-compose-prod.yml` does not establish production readiness. It uses HTTP, Keycloak `start-dev` with `dev-file`, localhost URLs, and insecure session cookies.
+Implemented repository configuration is not the same as a completed deployment. CI publishes dated images and `develop` aliases to GHCR only for successful pushes to `develop`; it does not deploy them. The Compose setups are local development/exercise configurations; the file name `docker-compose-prod.yml` does not establish production readiness. They use HTTP, Keycloak `start-dev` with `dev-file`, localhost URLs, and insecure session cookies.
 
-Deferred work includes request idempotency keys, temporary seat holds or payments, general event editing/cancellation, Redis, Kafka, Kubernetes, Prometheus/Grafana, automated browser E2E tests, registry publishing, and deployment.
+Deferred work includes request idempotency keys, temporary seat holds or payments, general event editing/cancellation, Redis, Kafka, Kubernetes, Prometheus/Grafana, automated browser E2E tests, and deployment.
 
 Detailed notes: [architecture](docs/architecture.md) · [milestone 1](docs/milestone-1.md) · [milestone 2](docs/milestone-2.md) · [milestone 3](docs/milestone-3.md) · [authentication guide](docs/authentication.md).
 
@@ -39,7 +39,7 @@ Compose reads this file for `${...}` substitutions when passed using `--env-file
 
 | Variable | Purpose and consumer | Required/default | Sensitive |
 | --- | --- | --- | --- |
-| `ORACLE_PASSWORD` | Oracle container bootstrap SYS/SYSTEM password | Required by both Compose files | Yes |
+| `ORACLE_PASSWORD` | Oracle container bootstrap SYS/SYSTEM password | Required by all Compose files | Yes |
 | `APP_USER`, `APP_USER_PASSWORD` | Oracle creates the application schema user; local Spring and container backend connect as this user | User required by Compose; password required for Spring/Compose | Password: yes |
 | `ORACLE_PORT`, `ORACLE_PDB` | Local Compose host port and local Spring service name | `1521`, `FREEPDB1` | No |
 | `KEYCLOAK_PORT` | Local Keycloak host port in `docker-compose.yml` | `8180` | No |
@@ -48,7 +48,7 @@ Compose reads this file for `${...}` substitutions when passed using `--env-file
 | `KEYCLOAK_CLIENT_ID` | Local Spring OIDC client ID | `venueflow-bff` | No |
 | `KEYCLOAK_CLIENT_SECRET` | Spring confidential client secret and Compose realm-import substitution | Required | Yes |
 | `SESSION_COOKIE_SECURE` | Spring session cookie `Secure` flag | Local profile: `false`; shared/docker default: `true`; container Compose explicitly sets `false` | No |
-| `KEYCLOAK_IMAGE` | Image for Keycloak in containerized Compose | Required by `docker-compose-prod.yml` | No |
+| `KEYCLOAK_IMAGE` | Image for Keycloak in containerized Compose | Required by `docker-compose-prod.yml` and `docker-compose-registry.yml`; example pins `quay.io/keycloak/keycloak:26.8.2` | No |
 | `KEYCLOAK_REDIRECT_URI` | Container backend OAuth callback | Local profile default is `http://localhost:8080/login/oauth2/code/keycloak`; container Compose sets `http://localhost:8088/login/oauth2/code/keycloak` | No |
 | `VENUEFLOW_FRONTEND_URL` | Docker profile post-login and post-logout destination | Docker profile default `http://localhost:8088`; Compose sets that value | No |
 | `SPRING_PROFILES_ACTIVE` | Selects Spring profile in container | Compose sets `docker`; local default is `local` | No |
@@ -56,6 +56,8 @@ Compose reads this file for `${...}` substitutions when passed using `--env-file
 For the confidential `venueflow-bff` client, the secret Spring sends and the secret Keycloak stores must match. The realm JSON uses `${VENUEFLOW_CLIENT_SECRET}`; container Compose supplies both `VENUEFLOW_CLIENT_SECRET` and `KEYCLOAK_CLIENT_SECRET` from the same `KEYCLOAK_CLIENT_SECRET` value because Spring uses the latter name. Local Compose supplies the realm substitution, while Spring imports the same key from `infra/.env`.
 
 The realm import applies when initializing a new Keycloak data volume. Editing the JSON does not update an existing realm automatically. After changing roles or role mappers, log out and sign in again to obtain fresh claims. Reservation ownership is the pair `(issuer, subject)`: changing realms or issuer URLs can make existing reservations unavailable to the new identity. The session cookie is configured `Secure=false` for the checked-in HTTP workflows; HTTPS deployments need secure cookies and correctly configured HTTPS origins.
+
+The local container-build Compose file and registry Compose file share the `venueflow-app` project name and existing named data volumes. They are alternative definitions for the same stack; use one Compose entry point at a time. The registry file uses the already-built `develop` images and contains no build configuration.
 
 ## Startup mode A: local development
 
@@ -86,7 +88,7 @@ Oracle and Keycloak run in containers; Spring Boot and Angular run on the develo
 
    Open <http://localhost:4200/events>. The Angular development server proxies `/api`, `/oauth2`, and `/login` to `http://localhost:8080` according to [proxy.conf.json](frontend/proxy.conf.json).
 
-Local OIDC settings are issuer `http://localhost:8180/realms/venueflow`, client ID `venueflow-bff`, callback `http://localhost:8080/login/oauth2/code/keycloak`, and post-logout destination `http://localhost:4200/`. The realm JSON currently lists a callback and logout destination for port 8088; that is the containerized mode’s configuration. For local mode, Keycloak’s `venueflow-bff` client must also allow the local callback and local post-logout URL. A fresh realm import alone does not configure those local URLs.
+Local OIDC settings are issuer `http://localhost:8180/realms/venueflow`, client ID `venueflow-bff`, callback `http://localhost:8080/login/oauth2/code/keycloak`, and post-logout destination `http://localhost:4200/`. A fresh realm import allows both local and containerized callback and logout URLs. If `venueflow_keycloak_data` already contains an imported realm, add the local callback and post-logout destination to that existing client in the Keycloak Admin Console; editing the import JSON alone does not update it.
 
 Check readiness and troubleshoot from the repository root:
 
@@ -126,6 +128,20 @@ curl -fsS http://localhost:8088/api/events
 ```
 
 Rebuild/restart with `docker compose --env-file infra/.env -f infra/docker-compose-prod.yml up -d --build`. Stop with `docker compose --env-file infra/.env -f infra/docker-compose-prod.yml down`; named volumes remain. Adding `-v` to `down` deletes the Oracle and Keycloak data volumes.
+
+### Use registry images
+
+The standalone registry entry point is `infra/docker-compose-registry.yml`. It pulls the published `develop` images and does not build them. Prepare `infra/.env` with the required database and Keycloak values, including `KEYCLOAK_IMAGE`; resolve `auth.venueflow.test` on the browser host as described above. If the GHCR packages are private, authenticate Docker to GHCR before pulling.
+
+Validate the Compose model without displaying its resolved configuration, then start the stack:
+
+```bash
+docker compose --env-file infra/.env -f infra/docker-compose-registry.yml config --quiet
+docker compose --env-file infra/.env -f infra/docker-compose-registry.yml up -d --pull always --no-build
+docker compose --env-file infra/.env -f infra/docker-compose-registry.yml ps
+```
+
+The UI is at <http://localhost:8088/events>. Check logs with `docker compose --env-file infra/.env -f infra/docker-compose-registry.yml logs -f`; stop with `docker compose --env-file infra/.env -f infra/docker-compose-registry.yml down`. Stopping preserves the shared named volumes.
 
 ## Networking and Nginx
 
@@ -178,14 +194,15 @@ The integration-test base starts a temporary Oracle Free Testcontainer with test
 
 ## GitHub Actions CI
 
-The workflow is [`.github/workflows/ci.yml`](.github/workflows/ci.yml). It runs on pushes to `develop`, pull requests targeting `develop`, and manual `workflow_dispatch`. The jobs use `ubuntu-24.04` and cancel older in-progress runs for the same workflow/ref.
+The workflow is [`.github/workflows/ci.yml`](.github/workflows/ci.yml). It runs on pushes to `develop`, pull requests targeting `develop`, and manual `workflow_dispatch`. Backend, frontend, version allocation, and image builds use `ubuntu-24.04`; publishing uses a separate serialized promotion job. Obsolete runs on other refs can be canceled; `develop` runs are allowed to finish so cancellation cannot interrupt alias promotion. GitHub may replace an older pending run in the same concurrency group with the newest pending run.
 
-- **Backend:** Temurin Java 21, Maven dependency cache keyed from `backend/pom.xml`; checks Docker availability, then runs `./mvnw -B -ntp clean verify` (including Testcontainers Oracle tests).
-- **Frontend:** Node 22 with npm cache keyed from `frontend/package-lock.json`; runs `npm ci`, finds the installed Chrome binary, executes Karma with ChromeHeadless, and builds Angular in production configuration.
-- **Docker:** a backend/frontend matrix on `ubuntu-24.04`, dependent on both verification jobs. It builds `venueflow-backend:<commit-sha>` and `venueflow-frontend:<commit-sha>` using `./backend` and `./frontend` contexts. These images exist only on the runner and are not pushed to a registry.
+- **Backend:** required check name `Backend tests and Oracle integration`; Temurin Java 21 and Maven cache keyed from the POM and Wrapper configuration. Runs Maven Wrapper `clean verify`, including Surefire tests and Failsafe Oracle Testcontainers tests. Surefire and Failsafe XML/text reports are uploaded from `backend/target/{surefire,failsafe}-reports/`.
+- **Frontend:** required check name `Frontend tests and production build`; Node 22 with npm cache keyed from `frontend/package-lock.json`. Runs `npm ci`, ChromeHeadless without watch mode (with coverage), and the Angular production build. `frontend/coverage/` is uploaded as an artifact.
+- **Image builds:** required check names `Build backend image` and `Build frontend image`; both wait for the backend and frontend verification jobs. PR and manual runs build without publishing or allocating release tags. A successful push to `develop` reserves one shared `YYYYMMDD.n` version using the workflow creation date in `Europe/Madrid`, then builds and publishes both component images with that version. Version reservation uses Git tags and retries collisions; reruns for the same commit reuse its reservation.
+- **Alias promotion:** after both dated image pushes succeed, a serialized job checks that its commit is still the `develop` tip before promotion and again immediately before each backend/frontend `:develop` alias update. If it sees a newer commit, it stops. GitHub updates the two tags sequentially, so promotion is not atomic: a failure between updates can temporarily leave aliases on different versions. A partial dated-image push can also leave only one component tag; promotion will not run unless the whole image-build job succeeds.
 
-If a CI job fails, open the run under the repository’s GitHub **Actions** tab and inspect the failing step logs. The workflow does not upload a separate failure-log artifact. A feature branch → pull request targeting `develop` → successful checks → merge is the repository’s documented collaboration path. GitHub branch protection or ruleset settings cannot be established from repository files; configure required checks in GitHub if merges must be blocked until CI passes.
+If a CI job fails, open the run under the repository’s GitHub **Actions** tab and inspect the failing step logs and uploaded reports/coverage artifacts. A feature branch → pull request targeting `develop` → checks → merge is the repository’s collaboration path. GitHub branch protection or ruleset settings cannot be established from repository files; configure these four named checks as required in GitHub if merges must be blocked until they pass. Registry publishing requires the workflow token’s package write permission; no standalone credentials are embedded in source.
 
 ## Verification status and known limits
 
-This README update was checked against the repository configuration and command paths. No application tests or image builds were run for this documentation change. The repository establishes CI commands and configuration, but does not establish a successful CI run, live Keycloak verification, registry publishing, deployment, E2E coverage, or production readiness.
+Configuration and command checks are reported with the configuration repair; application tests and container startup are not performed as part of that static validation. The repository establishes CI publishing logic, but does not establish a successful workflow run, live Keycloak verification, deployment, E2E coverage, or production readiness.
