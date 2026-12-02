@@ -1,0 +1,13 @@
+groups:
+  - name: venueflow-availability
+    rules:
+      - alert: VenueFlowBackendScrapeFailed
+        expr: up{job="venueflow-backend"} == 0
+        for: 1m
+
+        labels:
+          severity: critical
+
+        annotations:
+          summary: "Cannot collect VenueFlow backend metrics"
+          description: "Prometheus has failed to scrape {{ $labels.instance }} for at least one minute."
